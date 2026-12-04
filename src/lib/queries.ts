@@ -1,6 +1,25 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import type { EventCategory, QadamEvent, Signup } from '@/types';
 
 import { supabase } from './supabase';
+
+function toError(error: { message?: string; code?: string }) {
+  return new Error(error.message || `code ${error.code}`);
+}
+
+function todayISO() {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+async function currentUserId() {
+  const { data } = await supabase.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new Error('Нет сессии, перезапусти приложение');
+  return id;
+}
 
 export function useEventsCount() {
   return useQuery({
@@ -9,8 +28,76 @@ export function useEventsCount() {
       const { count, error } = await supabase
         .from('events')
         .select('*', { count: 'exact', head: true });
-      if (error) throw error;
+      if (error) throw toError(error);
       return count ?? 0;
+    },
+  });
+}
+
+// Feed: only upcoming events (or date TBD), featured first, then by value, then by deadline.
+export function useEvents(category: EventCategory | null) {
+  return useQuery({
+    queryKey: ['events', 'feed', category],
+    queryFn: async () => {
+      let query = supabase
+        .from('events')
+        .select('*')
+        .or(`deadline.gte.${todayISO()},date_tbd.is.true`)
+        .order('is_featured', { ascending: false })
+        .order('value', { ascending: false })
+        .order('deadline', { ascending: true, nullsFirst: false });
+      if (category) query = query.eq('category', category);
+      const { data, error } = await query;
+      if (error) throw toError(error);
+      return data as QadamEvent[];
+    },
+  });
+}
+
+export function useEvent(id: string) {
+  return useQuery({
+    queryKey: ['events', 'one', id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('events').select('*').eq('id', id).single();
+      if (error) throw toError(error);
+      return data as QadamEvent;
+    },
+  });
+}
+
+export function useSignup(eventId: string) {
+  return useQuery({
+    queryKey: ['signups', eventId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('signups')
+        .select('*')
+        .eq('event_id', eventId)
+        .maybeSingle();
+      if (error) throw toError(error);
+      return data as Signup | null;
+    },
+  });
+}
+
+export function useCreateSignup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (eventId: string) => {
+      const userId = await currentUserId();
+      const { data, error } = await supabase
+        .from('signups')
+        .upsert(
+          { user_id: userId, event_id: eventId, status: 'interested' },
+          { onConflict: 'user_id,event_id', ignoreDuplicates: false },
+        )
+        .select()
+        .single();
+      if (error) throw toError(error);
+      return data as Signup;
+    },
+    onSuccess: (signup) => {
+      queryClient.setQueryData(['signups', signup.event_id], signup);
     },
   });
 }

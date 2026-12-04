@@ -59,3 +59,10 @@ create policy "events readable by all signed-in" on events for select to authent
 create policy "own profile" on profiles for all to authenticated using (id = auth.uid()) with check (id = auth.uid());
 create policy "own signups" on signups for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "own activities" on activities for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Table privileges for signed-in users (incl. anonymous). RLS policies above still limit rows.
+-- New Supabase projects do not grant these automatically. score_cache stays service-role only.
+grant select on public.events to authenticated;
+grant select, insert, update, delete on public.profiles to authenticated;
+grant select, insert, update, delete on public.signups to authenticated;
+grant select, insert, update, delete on public.activities to authenticated;

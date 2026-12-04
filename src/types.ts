@@ -29,3 +29,13 @@ export type QadamEvent = {
   verified_at: string;
   created_at: string;
 };
+
+export type SignupStatus = 'interested' | 'registered' | 'attended';
+
+export type Signup = {
+  id: string;
+  user_id: string;
+  event_id: string;
+  status: SignupStatus;
+  created_at: string;
+};
