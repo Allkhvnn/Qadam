@@ -8,6 +8,7 @@ import type { Activity } from '@/types';
 
 import { Button } from './Button';
 import { Card } from './Card';
+import { DeleteActivity } from './DeleteActivity';
 import { IconTile } from './IconTile';
 import { ScoreBadge } from './ScoreBadge';
 
@@ -44,6 +45,7 @@ export function ActivityCard({ activity }: { activity: Activity }) {
           }
         />
       ) : null}
+      <DeleteActivity id={activity.id} title={activity.title} />
     </Card>
   );
 }

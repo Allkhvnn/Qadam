@@ -149,3 +149,14 @@ export function useSaveActivity() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['activities'] }),
   });
 }
+
+export function useDeleteActivity() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('activities').delete().eq('id', id);
+      if (error) throw toError(error);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['activities'] }),
+  });
+}
