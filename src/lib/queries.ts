@@ -1,6 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ActivityInput, ActivityScore, EventCategory, QadamEvent, Signup } from '@/types';
+import type {
+  Activity,
+  ActivityInput,
+  ActivityScore,
+  EventCategory,
+  NewActivity,
+  QadamEvent,
+  Signup,
+} from '@/types';
 
 import { supabase } from './supabase';
 
@@ -118,5 +126,39 @@ export function useScoreActivity() {
       }
       return data as ActivityScore;
     },
+  });
+}
+
+export function useActivities() {
+  return useQuery({
+    queryKey: ['activities'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('activities')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw toError(error);
+      return data as Activity[];
+    },
+  });
+}
+
+// Updates the activity when id is given, otherwise creates a new one.
+export function useSaveActivity() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, activity }: { id?: string; activity: NewActivity }) => {
+      const table = supabase.from('activities');
+      const { data, error } = await (
+        id
+          ? table.update(activity).eq('id', id)
+          : table.insert({ ...activity, user_id: await currentUserId() })
+      )
+        .select()
+        .single();
+      if (error) throw toError(error);
+      return data as Activity;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['activities'] }),
   });
 }

@@ -5,13 +5,14 @@ import { colors, fonts, minTouch, radius, spacing } from '@/theme';
 type Props = {
   label: string;
   color?: string; // accent color (dot / active background)
+  background?: string; // inactive background
   active?: boolean;
   onPress?: () => void;
 };
 
 // Small rounded label. Pressable (filter chip) when onPress is given.
-export function Pill({ label, color, active, onPress }: Props) {
-  const bg = active ? (color ?? colors.dark) : colors.card;
+export function Pill({ label, color, background = colors.card, active, onPress }: Props) {
+  const bg = active ? (color ?? colors.dark) : background;
   const fg = active ? colors.white : colors.text;
 
   return (

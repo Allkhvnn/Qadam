@@ -1,9 +1,10 @@
 import Feather from '@expo/vector-icons/Feather';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '@/components/BackButton';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Pill } from '@/components/Pill';
@@ -17,7 +18,7 @@ import {
   placeLabel,
 } from '@/lib/format';
 import { useCreateSignup, useEvent, useSignup } from '@/lib/queries';
-import { categoryColors, colors, fonts, minTouch, radius, spacing } from '@/theme';
+import { categoryColors, colors, fonts, spacing } from '@/theme';
 
 export default function EventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,21 +42,11 @@ export default function EventScreen() {
     });
   };
 
-  const back = (
-    <Pressable
-      onPress={() => (router.canGoBack() ? router.back() : router.replace('/opportunities'))}
-      accessibilityRole="button"
-      accessibilityLabel="Назад"
-      style={styles.back}>
-      <Feather name="arrow-left" size={22} color={colors.text} />
-    </Pressable>
-  );
-
   if (isLoading || error || !event) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={styles.content}>
-          {back}
+          <BackButton fallback="/opportunities" />
           {isLoading ? (
             <ActivityIndicator color={colors.primary} />
           ) : (
@@ -88,7 +79,7 @@ export default function EventScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        {back}
+        <BackButton fallback="/opportunities" />
         <View style={styles.row}>
           <Pill label={categoryLabels[event.category]} color={color} />
           {event.is_featured ? <Text style={styles.featured}>★ Выбор Qadam</Text> : null}
@@ -156,14 +147,6 @@ export default function EventScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.xl, paddingBottom: 120, gap: spacing.md },
-  back: {
-    width: minTouch,
-    height: minTouch,
-    borderRadius: radius.button,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   featured: { fontFamily: fonts.bodySemiBold, fontSize: 12, color: colors.accent },
   title: { fontFamily: fonts.heading, fontSize: 26, color: colors.text, lineHeight: 32 },

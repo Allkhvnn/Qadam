@@ -59,3 +59,21 @@ export type ActivityScore = CriteriaValues & {
   tips: { title: string; why: string }[];
   total: number;
 };
+
+export type NewActivity = {
+  title: string;
+  category: EventCategory | null;
+  role: string | null;
+  hours_per_week: number | null;
+  weeks: number | null;
+  result: string | null;
+  score?: ActivityScore;
+  total?: number;
+};
+
+export type Activity = Omit<NewActivity, 'score' | 'total'> & {
+  id: string;
+  score: ActivityScore | null;
+  total: number | null;
+  created_at: string;
+};
