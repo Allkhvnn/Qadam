@@ -10,6 +10,7 @@ export const colors = {
   textMuted: '#6B6F80',
   border: '#E4E6EF',
   white: '#FFFFFF',
+  danger: '#D93636',
   tabInactive: '#8A8FA3',
 } as const;
 

@@ -1,5 +1,7 @@
+import { router } from 'expo-router';
 import { Text } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Screen } from '@/components/Screen';
 import { useEventsCount } from '@/lib/queries';
@@ -18,10 +20,11 @@ export default function PathScreen() {
   return (
     <Screen title="Путь" subtitle="Сила профиля и цели до 11 класса">
       <Card>
-        <Text style={{ fontFamily: fonts.bodySemiBold, color: error ? '#D33' : colors.text }}>
+        <Text style={{ fontFamily: fonts.bodySemiBold, color: error ? colors.danger : colors.text }}>
           {status}
         </Text>
       </Card>
+      <Button title="Проверить ценность активности" onPress={() => router.push('/value-check')} />
     </Screen>
   );
 }

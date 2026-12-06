@@ -39,3 +39,23 @@ export type Signup = {
   status: SignupStatus;
   created_at: string;
 };
+
+export type Criterion = 'level' | 'role' | 'duration' | 'result' | 'selectivity';
+
+export type CriteriaValues = Record<Criterion, number>;
+
+export type ActivityInput = {
+  title: string;
+  role: string;
+  hours_per_week: number | null;
+  weeks: number | null;
+  result: string;
+  description: string;
+};
+
+// Response of the score-activity Edge Function.
+export type ActivityScore = CriteriaValues & {
+  reasons: Record<Criterion, string>;
+  tips: { title: string; why: string }[];
+  total: number;
+};

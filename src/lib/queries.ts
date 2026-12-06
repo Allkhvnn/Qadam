@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { EventCategory, QadamEvent, Signup } from '@/types';
+import type { ActivityInput, ActivityScore, EventCategory, QadamEvent, Signup } from '@/types';
 
 import { supabase } from './supabase';
 
@@ -98,6 +98,25 @@ export function useCreateSignup() {
     },
     onSuccess: (signup) => {
       queryClient.setQueryData(['signups', signup.event_id], signup);
+    },
+  });
+}
+
+export function useScoreActivity() {
+  return useMutation({
+    mutationFn: async (input: ActivityInput) => {
+      const { data, error } = await supabase.functions.invoke<ActivityScore>('score-activity', {
+        body: input,
+      });
+      if (error) {
+        // The function returns a readable message as { error } with a non-2xx status.
+        const body =
+          error.context instanceof Response ? await error.context.json().catch(() => null) : null;
+        throw new Error(
+          typeof body?.error === 'string' ? body.error : 'Нет связи с ИИ. Проверь интернет и попробуй снова',
+        );
+      }
+      return data as ActivityScore;
     },
   });
 }
