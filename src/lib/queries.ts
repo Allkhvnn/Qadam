@@ -29,19 +29,6 @@ async function currentUserId() {
   return id;
 }
 
-export function useEventsCount() {
-  return useQuery({
-    queryKey: ['events', 'count'],
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from('events')
-        .select('*', { count: 'exact', head: true });
-      if (error) throw toError(error);
-      return count ?? 0;
-    },
-  });
-}
-
 // Feed: only upcoming events (or date TBD), featured first, then by value, then by deadline.
 export function useEvents(category: EventCategory | null) {
   return useQuery({

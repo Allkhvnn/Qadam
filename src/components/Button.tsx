@@ -1,17 +1,23 @@
+import Feather from '@expo/vector-icons/Feather';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, fonts, minTouch, radius, spacing } from '@/theme';
+import { colors, fonts, outlines, radius, spacing } from '@/theme';
+
+import type { IconName } from './IconTile';
 
 type Props = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'accent' | 'secondary';
+  icon?: IconName;
   loading?: boolean;
   disabled?: boolean;
 };
 
-export function Button({ title, onPress, variant = 'primary', loading, disabled }: Props) {
-  const primary = variant === 'primary';
+const BACKGROUND = { primary: colors.dark, accent: colors.accent, secondary: colors.card };
+
+export function Button({ title, onPress, variant = 'primary', icon, loading, disabled }: Props) {
+  const color = variant === 'primary' ? colors.white : colors.dark;
   return (
     <Pressable
       onPress={onPress}
@@ -19,15 +25,18 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled 
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.button,
-        primary ? styles.primary : styles.secondary,
-        (pressed || disabled) && { opacity: 0.7 },
+        { backgroundColor: BACKGROUND[variant] },
+        variant !== 'primary' && outlines.medium,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
       ]}>
       {loading ? (
-        <ActivityIndicator color={primary ? colors.white : colors.primary} />
+        <ActivityIndicator color={color} />
       ) : (
-        <Text style={[styles.title, { color: primary ? colors.white : colors.primary }]}>
-          {title}
-        </Text>
+        <>
+          {icon ? <Feather name={icon} size={19} color={color} /> : null}
+          <Text style={[styles.title, { color }]}>{title}</Text>
+        </>
       )}
     </Pressable>
   );
@@ -35,13 +44,16 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled 
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: minTouch + 8,
-    borderRadius: radius.button,
+    minHeight: 56,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.button,
   },
-  primary: { backgroundColor: colors.primary },
-  secondary: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  title: { fontFamily: fonts.bodySemiBold, fontSize: 16 },
+  // The button "sinks" into its shadow.
+  pressed: { boxShadow: 'none', transform: [{ translateX: 3 }, { translateY: 3 }] },
+  disabled: { opacity: 0.4 },
+  title: { fontFamily: fonts.headingBold, fontSize: 15, textAlign: 'center', flexShrink: 1 },
 });

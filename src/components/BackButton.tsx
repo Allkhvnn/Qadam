@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { colors, minTouch, radius } from '@/theme';
+import { colors, minTouch, outlines } from '@/theme';
 
 // `fallback` is used when the screen was opened without history.
 export function BackButton({ fallback }: { fallback: Href }) {
@@ -21,9 +21,10 @@ const styles = StyleSheet.create({
   back: {
     width: minTouch,
     height: minTouch,
-    borderRadius: radius.button,
+    borderRadius: 14,
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
+    ...outlines.small,
   },
 });

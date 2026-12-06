@@ -3,23 +3,23 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fonts, minTouch, radius, spacing } from '@/theme';
+import { colors, fonts, minTouch, spacing } from '@/theme';
 
 type FeatherName = keyof typeof Feather.glyphMap;
 
 const TABS: Record<string, { label: string; icon: FeatherName }> = {
-  index: { label: 'Путь', icon: 'compass' },
+  index: { label: 'Путь', icon: 'home' },
   opportunities: { label: 'Возможности', icon: 'zap' },
   journal: { label: 'Журнал', icon: 'book-open' },
-  mentor: { label: 'Ментор', icon: 'edit-3' },
+  mentor: { label: 'Ментор', icon: 'message-circle' },
 };
 
-// Dark floating bottom bar: active tab is a blue pill with a label, others are icons only.
+// Outlined floating bottom bar: active tab is a dark pill with a label, others are icons only.
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.wrap, { bottom: Math.max(insets.bottom, spacing.md) }]}>
+    <View style={[styles.wrap, { bottom: Math.max(insets.bottom, spacing.lg) }]}>
       <View style={styles.bar}>
         {state.routes.map((route, index) => {
           const tab = TABS[route.name];
@@ -46,7 +46,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               <Feather
                 name={tab.icon}
                 size={20}
-                color={focused ? colors.white : colors.tabInactive}
+                color={focused ? colors.white : colors.textMuted}
               />
               {focused && (
                 <Text style={styles.label} numberOfLines={1}>
@@ -71,26 +71,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.dark,
-    borderRadius: radius.cardLarge,
-    padding: spacing.sm,
-    shadowColor: colors.dark,
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
+    backgroundColor: colors.card,
+    borderRadius: 22,
+    padding: 7,
+    borderWidth: 2,
+    borderColor: colors.dark,
+    boxShadow: `5px 6px 0px ${colors.dark}`,
   },
   item: {
     minWidth: minTouch + 8,
-    height: minTouch + 4,
-    borderRadius: radius.button + 4,
+    height: 54,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     paddingHorizontal: spacing.md,
   },
   itemActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.dark,
     gap: spacing.sm,
     flexShrink: 1,
   },

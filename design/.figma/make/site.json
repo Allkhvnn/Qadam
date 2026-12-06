@@ -1,0 +1,10 @@
+{
+  "description": "Помогает школьникам Казахстана находить ценные активности для поступления в зарубежные вузы, оценивать их вклад и отслеживать прогресс.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

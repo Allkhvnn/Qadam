@@ -10,15 +10,17 @@ import { Card } from '@/components/Card';
 import { Pill } from '@/components/Pill';
 import { ValueBars } from '@/components/ValueBars';
 import {
+  categoryIcons,
   categoryLabels,
   deadlineLabel,
   formatDate,
   levelLabels,
   participationLabels,
   placeLabel,
+  valueLabels,
 } from '@/lib/format';
 import { useCreateSignup, useEvent, useSignup } from '@/lib/queries';
-import { categoryColors, colors, fonts, spacing } from '@/theme';
+import { categoryColors, colors, fonts, spacing, tabBarSpace } from '@/theme';
 
 export default function EventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -81,15 +83,20 @@ export default function EventScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <BackButton fallback="/opportunities" />
         <View style={styles.row}>
-          <Pill label={categoryLabels[event.category]} color={color} />
+          <Pill label={categoryLabels[event.category]} icon={categoryIcons[event.category]} color={color} />
           {event.is_featured ? <Text style={styles.featured}>★ Выбор Qadam</Text> : null}
         </View>
         <Text style={styles.title}>{event.title}</Text>
         <Text style={styles.muted}>{event.organizer}</Text>
 
-        <Card>
-          <Text style={styles.cardTitle}>Ценность для вузов</Text>
-          <ValueBars value={event.value} showLabel />
+        <Card style={{ backgroundColor: colors.accent }}>
+          <View style={styles.row}>
+            <View>
+              <Text style={styles.featured}>ЦЕННОСТЬ ДЛЯ ВУЗОВ</Text>
+              <Text style={styles.cardTitle}>{valueLabels[event.value]}</Text>
+            </View>
+            <ValueBars value={event.value} color={colors.dark} track="#12141C20" />
+          </View>
           {event.highlights.length ? (
             <View style={styles.highlights}>
               {event.highlights.map((h) => (
@@ -146,12 +153,12 @@ export default function EventScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.xl, paddingBottom: 120, gap: spacing.md },
+  content: { padding: spacing.xl, paddingBottom: tabBarSpace, gap: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  featured: { fontFamily: fonts.bodySemiBold, fontSize: 12, color: colors.accent },
-  title: { fontFamily: fonts.heading, fontSize: 26, color: colors.text, lineHeight: 32 },
+  featured: { fontFamily: fonts.bodySemiBold, fontSize: 12, color: colors.dark },
+  title: { fontFamily: fonts.heading, fontSize: 30, letterSpacing: -1.2, color: colors.text, lineHeight: 35 },
   muted: { fontFamily: fonts.body, fontSize: 15, color: colors.textMuted },
-  cardTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: colors.text },
+  cardTitle: { fontFamily: fonts.heading, fontSize: 18, color: colors.text },
   highlights: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   fact: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 2 },
   factText: { fontFamily: fonts.body, fontSize: 15, color: colors.text, flex: 1 },

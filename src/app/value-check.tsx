@@ -8,13 +8,19 @@ import { ActivityFields } from '@/components/ActivityFields';
 import { BackButton } from '@/components/BackButton';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { IconTile } from '@/components/IconTile';
+import { ScoreBadge } from '@/components/ScoreBadge';
 import { ScoreGauge } from '@/components/ScoreGauge';
+import { SectionHeading } from '@/components/SectionHeading';
 import { WhatIfSimulator } from '@/components/WhatIfSimulator';
 import { activityToForm, EMPTY_FORM, formError, formToActivity } from '@/lib/activityForm';
-import { sumCriteria } from '@/lib/criteria';
+import { CRITERIA, scoreTone, sumCriteria } from '@/lib/criteria';
+import { categoryIcons } from '@/lib/format';
 import { useActivities, useSaveActivity, useScoreActivity } from '@/lib/queries';
-import { colors, fonts, spacing } from '@/theme';
+import { categoryColors, colors, fonts, spacing } from '@/theme';
 import type { CriteriaValues } from '@/types';
+
+const TIP_COLORS = [colors.greenSoft, colors.yellowSoft, colors.pinkSoft];
 
 export default function ValueCheckScreen() {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -83,24 +89,51 @@ export default function ValueCheckScreen() {
           ref={scrollRef}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled">
-          <BackButton fallback="/" />
-          <Text style={styles.title}>Проверка ценности</Text>
+          <View style={styles.header}>
+            <BackButton fallback="/" />
+            <View style={styles.flex}>
+              <Text style={styles.title}>Проверка ценности</Text>
+              <Text style={styles.muted}>По 5 критериям, важным для вузов</Text>
+            </View>
+          </View>
 
           {score && values ? (
             <>
-              <Card>
-                <Text style={styles.activity}>{form.title}</Text>
+              <Card style={styles.activityCard}>
+                <IconTile
+                  name={form.category ? categoryIcons[form.category] : 'star'}
+                  color={form.category ? categoryColors[form.category] : colors.primary}
+                />
+                <View style={styles.flex}>
+                  <Text style={styles.eyebrow}>ТВОЯ АКТИВНОСТЬ</Text>
+                  <Text style={styles.activity}>{form.title}</Text>
+                </View>
+              </Card>
+
+              <Card style={{ backgroundColor: scoreTone(total).soft }}>
                 <ScoreGauge total={total} />
-                <Text style={[styles.diff, diff > 0 && { color: colors.primary }]}>
-                  {changed
-                    ? `Оценка ИИ: ${score.total} · разница ${diff > 0 ? '+' : diff < 0 ? '−' : ''}${Math.abs(diff)}`
-                    : 'Оценка ИИ по 5 критериям'}
-                </Text>
+                <View>
+                  <Text style={styles.verdict}>{scoreTone(total).verdict}</Text>
+                  <Text style={styles.diff}>
+                    {changed
+                      ? `Оценка ИИ: ${score.total} · разница ${diff > 0 ? '+' : diff < 0 ? '−' : ''}${Math.abs(diff)}`
+                      : 'Оценка ИИ'}
+                  </Text>
+                </View>
+                <View style={styles.chips}>
+                  {CRITERIA.map(({ key, label }) => (
+                    <View key={key} style={styles.chip}>
+                      <Text style={styles.chipLabel}>{label}</Text>
+                      <Text style={styles.chipText}>{score.reasons[key]}</Text>
+                    </View>
+                  ))}
+                </View>
               </Card>
 
               <Card>
-                <Text style={styles.cardTitle}>А что, если?</Text>
-                <Text style={styles.muted}>Меняй варианты и смотри, как растёт оценка</Text>
+                <SectionHeading eyebrow="СИМУЛЯТОР" title="А что, если…">
+                  <ScoreBadge total={total} />
+                </SectionHeading>
                 <WhatIfSimulator score={score} values={values} onChange={setSimulated} />
                 {changed ? (
                   <Button title="Сбросить" variant="secondary" onPress={() => setSimulated(null)} />
@@ -108,18 +141,18 @@ export default function ValueCheckScreen() {
               </Card>
 
               {score.tips.length ? (
-                <Card>
-                  <Text style={styles.cardTitle}>Как усилить</Text>
+                <View style={styles.tips}>
+                  <SectionHeading eyebrow="СЛЕДУЮЩИЙ ШАГ" title="Как усилить" />
                   {score.tips.map((tip, i) => (
-                    <View key={i} style={styles.tip}>
-                      <Feather name="trending-up" size={18} color={colors.primary} />
+                    <Card key={i} style={[styles.tip, { backgroundColor: TIP_COLORS[i % TIP_COLORS.length] }]}>
+                      <Feather name="trending-up" size={20} color={colors.dark} />
                       <View style={styles.flex}>
                         <Text style={styles.tipTitle}>{tip.title}</Text>
                         <Text style={styles.muted}>{tip.why}</Text>
                       </View>
-                    </View>
+                    </Card>
                   ))}
-                </Card>
+                </View>
               ) : null}
 
               {save.error ? (
@@ -135,6 +168,7 @@ export default function ValueCheckScreen() {
                 <>
                   <Button
                     title="Сохранить в журнал"
+                    icon="book-open"
                     onPress={saveToJournal}
                     loading={save.isPending}
                   />
@@ -149,7 +183,6 @@ export default function ValueCheckScreen() {
             </>
           ) : (
             <>
-              <Text style={styles.muted}>Опиши активность, и ИИ оценит её по 5 критериям</Text>
               <Card style={styles.form}>
                 <ActivityFields form={form} onChange={setForm} withDescription />
                 <Text style={styles.hint}>
@@ -159,6 +192,7 @@ export default function ValueCheckScreen() {
               {message ? <Text style={styles.error}>{message}</Text> : null}
               <Button
                 title="Оценить"
+                icon="target"
                 onPress={submit}
                 loading={isPending}
                 disabled={!form.title.trim()}
@@ -178,14 +212,29 @@ function pick({ level, role, duration, result, selectivity }: CriteriaValues) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  content: { padding: spacing.xl, gap: spacing.md },
-  title: { fontFamily: fonts.heading, fontSize: 28, color: colors.text },
-  activity: { fontFamily: fonts.headingBold, fontSize: 17, color: colors.text, textAlign: 'center' },
-  diff: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.textMuted, textAlign: 'center' },
-  cardTitle: { fontFamily: fonts.headingBold, fontSize: 18, color: colors.text },
-  muted: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, lineHeight: 20 },
-  tip: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.xs },
-  tipTitle: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.text },
+  content: { padding: spacing.xl, gap: spacing.lg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  title: { fontFamily: fonts.heading, fontSize: 24, letterSpacing: -0.8, color: colors.text },
+  muted: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, lineHeight: 18 },
+  activityCard: { flexDirection: 'row', alignItems: 'center' },
+  eyebrow: { fontFamily: fonts.bodySemiBold, fontSize: 11, letterSpacing: 0.8, color: colors.textMuted },
+  activity: { fontFamily: fonts.heading, fontSize: 16, color: colors.text },
+  verdict: { fontFamily: fonts.heading, fontSize: 19, color: colors.text, textAlign: 'center' },
+  diff: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.textMuted, textAlign: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  chip: {
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.dark,
+    backgroundColor: colors.card,
+  },
+  chipLabel: { fontFamily: fonts.heading, fontSize: 11, color: colors.text },
+  chipText: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  tips: { gap: spacing.md },
+  tip: { flexDirection: 'row', alignItems: 'center' },
+  tipTitle: { fontFamily: fonts.heading, fontSize: 15, color: colors.text },
   form: { gap: spacing.lg },
   hint: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   saved: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.primary, textAlign: 'center' },

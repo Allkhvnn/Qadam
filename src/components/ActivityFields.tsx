@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { ActivityForm } from '@/lib/activityForm';
-import { categoryLabels } from '@/lib/format';
+import { categoryIcons, categoryLabels } from '@/lib/format';
 import { categoryColors, colors, fonts, spacing } from '@/theme';
 import type { EventCategory } from '@/types';
 
@@ -34,7 +34,7 @@ export function ActivityFields({ form, onChange, withDescription }: Props) {
               key={c}
               label={categoryLabels[c]}
               color={categoryColors[c]}
-              background={colors.background}
+              icon={categoryIcons[c]}
               active={form.category === c}
               onPress={() => onChange({ ...form, category: form.category === c ? null : c })}
             />
@@ -94,7 +94,7 @@ export function ActivityFields({ form, onChange, withDescription }: Props) {
 const styles = StyleSheet.create({
   category: { gap: spacing.sm },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.text },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   row: { flexDirection: 'row', gap: spacing.md },
   flex: { flex: 1 },
 });

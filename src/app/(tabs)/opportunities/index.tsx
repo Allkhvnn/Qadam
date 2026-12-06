@@ -3,10 +3,14 @@ import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Te
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
-import { EventCard } from '@/components/EventCard';
+import { Card } from '@/components/Card';
+import { EventCard, FeaturedEventCard } from '@/components/EventCard';
+import { Header } from '@/components/Header';
 import { Pill } from '@/components/Pill';
+import { SectionHeading } from '@/components/SectionHeading';
+import { categoryIcons } from '@/lib/format';
 import { useEvents } from '@/lib/queries';
-import { categoryColors, colors, fonts, spacing } from '@/theme';
+import { categoryColors, colors, fonts, spacing, tabBarSpace } from '@/theme';
 import type { EventCategory } from '@/types';
 
 const FILTERS: { label: string; value: EventCategory | null }[] = [
@@ -22,11 +26,13 @@ const FILTERS: { label: string; value: EventCategory | null }[] = [
 export default function OpportunitiesScreen() {
   const [category, setCategory] = useState<EventCategory | null>(null);
   const { data, isLoading, error, refetch, isRefetching } = useEvents(category);
+  // Featured events are sorted first, so the top one becomes the cover card.
+  const featured = data?.[0]?.is_featured ? data[0] : null;
+  const rest = featured ? data!.slice(1) : (data ?? []);
 
   const header = (
     <View style={styles.header}>
-      <Text style={styles.title}>Возможности</Text>
-      <Text style={styles.subtitle}>Мероприятия, которые ценят вузы США и Европы</Text>
+      <Header title="Возможности" subtitle="Только то, что ценят вузы" />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -36,43 +42,50 @@ export default function OpportunitiesScreen() {
           <Pill
             key={f.label}
             label={f.label}
+            icon={f.value ? categoryIcons[f.value] : 'zap'}
             color={f.value ? categoryColors[f.value] : undefined}
             active={category === f.value}
             onPress={() => setCategory(f.value)}
           />
         ))}
       </ScrollView>
+      {featured ? <FeaturedEventCard event={featured} /> : null}
+      {rest.length ? (
+        <View style={styles.heading}>
+          <SectionHeading title="Сейчас актуально" />
+        </View>
+      ) : null}
     </View>
   );
 
-  let empty = null;
-  if (isLoading) empty = <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />;
-  else if (error)
-    empty = (
-      <View style={styles.empty}>
-        <Text style={styles.emptyText}>Не удалось загрузить: {error.message}</Text>
-        <Button title="Повторить" variant="secondary" onPress={() => refetch()} />
-      </View>
-    );
-  else
-    empty = (
-      <View style={styles.empty}>
-        <Text style={styles.emptyText}>В этой категории пока нет открытых мероприятий</Text>
-      </View>
-    );
+  const empty = isLoading ? (
+    <ActivityIndicator color={colors.primary} />
+  ) : error ? (
+    <Card>
+      <Text style={styles.emptyText}>Не удалось загрузить: {error.message}</Text>
+      <Button title="Повторить" variant="secondary" onPress={() => refetch()} />
+    </Card>
+  ) : featured ? null : (
+    <Text style={styles.emptyText}>В этой категории пока нет открытых мероприятий</Text>
+  );
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <FlatList
-        data={data ?? []}
+        data={rest}
         keyExtractor={(e) => e.id}
         renderItem={({ item }) => <EventCard event={item} />}
         ListHeaderComponent={header}
-        ListEmptyComponent={empty}
+        ListEmptyComponent={empty ?? undefined}
         contentContainerStyle={styles.list}
-        ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
         refreshControl={
-          <RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} tintColor={colors.primary} />
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => {
+              refetch();
+            }}
+            tintColor={colors.primary}
+          />
         }
       />
     </SafeAreaView>
@@ -81,12 +94,11 @@ export default function OpportunitiesScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  list: { padding: spacing.xl, paddingBottom: 120 },
-  header: { gap: spacing.sm, marginBottom: spacing.lg },
-  title: { fontFamily: fonts.heading, fontSize: 28, color: colors.text },
-  subtitle: { fontFamily: fonts.body, fontSize: 15, color: colors.textMuted },
-  filtersWrap: { marginHorizontal: -spacing.xl, marginTop: spacing.sm },
-  filters: { gap: spacing.sm, paddingHorizontal: spacing.xl },
-  empty: { gap: spacing.md, marginTop: spacing.xl, alignItems: 'center' },
+  list: { padding: spacing.xl, paddingBottom: tabBarSpace, gap: 14 },
+  header: { gap: spacing.md },
+  // Full-bleed row; vertical padding keeps the hard shadows from being clipped.
+  filtersWrap: { marginHorizontal: -spacing.xl },
+  filters: { gap: 10, paddingHorizontal: spacing.xl, paddingVertical: 4 },
+  heading: { marginTop: spacing.lg },
   emptyText: { fontFamily: fonts.body, fontSize: 15, color: colors.textMuted, textAlign: 'center' },
 });

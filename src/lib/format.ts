@@ -1,3 +1,4 @@
+import type { IconName } from '@/components/IconTile';
 import type { EventCategory, EventLevel, QadamEvent } from '@/types';
 
 const MONTHS = [
@@ -44,3 +45,20 @@ export function placeLabel(event: QadamEvent) {
   if (event.is_online) return 'Онлайн';
   return event.city;
 }
+
+export const categoryIcons: Record<EventCategory, IconName> = {
+  olympiad: 'award',
+  hackathon: 'code',
+  volunteering: 'heart',
+  summer: 'sun',
+  research: 'search',
+  internship: 'briefcase',
+};
+
+export const valueLabels: Record<number, string> = {
+  1: 'Низкая',
+  2: 'Невысокая',
+  3: 'Средняя',
+  4: 'Высокая',
+  5: 'Очень высокая',
+};

@@ -9,7 +9,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { EMPTY_FORM, formError, formToActivity } from '@/lib/activityForm';
 import { useSaveActivity } from '@/lib/queries';
-import { colors, fonts, spacing } from '@/theme';
+import { colors, fonts, spacing, tabBarSpace } from '@/theme';
 
 export default function NewActivityScreen() {
   const [form, setForm] = useState(EMPTY_FORM);
@@ -50,8 +50,8 @@ export default function NewActivityScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  content: { padding: spacing.xl, paddingBottom: 120, gap: spacing.md },
-  title: { fontFamily: fonts.heading, fontSize: 28, color: colors.text },
+  content: { padding: spacing.xl, paddingBottom: tabBarSpace, gap: spacing.md },
+  title: { fontFamily: fonts.heading, fontSize: 30, letterSpacing: -1.2, color: colors.text },
   form: { gap: spacing.lg },
   error: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.danger, textAlign: 'center' },
 });
