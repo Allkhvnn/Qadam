@@ -75,5 +75,6 @@ export type Activity = Omit<NewActivity, 'score' | 'total'> & {
   id: string;
   score: ActivityScore | null;
   total: number | null;
+  common_app_text: string | null;
   created_at: string;
 };

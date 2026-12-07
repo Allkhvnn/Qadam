@@ -97,22 +97,46 @@ export function useCreateSignup() {
   });
 }
 
+async function invokeAI<T>(name: string, body: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke<T>(name, { body });
+  if (error) {
+    // Our functions return a readable message as { error } with a non-2xx status.
+    const details =
+      error.context instanceof Response ? await error.context.json().catch(() => null) : null;
+    throw new Error(
+      typeof details?.error === 'string'
+        ? details.error
+        : 'Нет связи с ИИ. Проверь интернет и попробуй снова',
+    );
+  }
+  return data as T;
+}
+
 export function useScoreActivity() {
   return useMutation({
-    mutationFn: async (input: ActivityInput) => {
-      const { data, error } = await supabase.functions.invoke<ActivityScore>('score-activity', {
-        body: input,
+    mutationFn: (input: ActivityInput) => invokeAI<ActivityScore>('score-activity', input),
+  });
+}
+
+// Generates the Common App text and stores it with the activity.
+export function useDescribeActivity() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, title, role, hours_per_week, weeks, result }: Activity) => {
+      const { text } = await invokeAI<{ text: string }>('describe-activity', {
+        title,
+        role,
+        hours_per_week,
+        weeks,
+        result,
       });
-      if (error) {
-        // The function returns a readable message as { error } with a non-2xx status.
-        const body =
-          error.context instanceof Response ? await error.context.json().catch(() => null) : null;
-        throw new Error(
-          typeof body?.error === 'string' ? body.error : 'Нет связи с ИИ. Проверь интернет и попробуй снова',
-        );
-      }
-      return data as ActivityScore;
+      const { error } = await supabase
+        .from('activities')
+        .update({ common_app_text: text })
+        .eq('id', id);
+      if (error) throw toError(error);
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['activities'] }),
   });
 }
 

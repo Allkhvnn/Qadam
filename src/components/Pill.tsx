@@ -12,7 +12,7 @@ export function Pill({ label, icon, color = colors.primary, active, onPress }: P
   const content = (
     <>
       {icon ? <Feather name={icon} size={16} color={active ? colors.white : color} /> : null}
-      <Text style={[styles.label, active && { color: colors.white }]}>{label}</Text>
+      <Text numberOfLines={1} style={[styles.label, active && { color: colors.white }]}>{label}</Text>
     </>
   );
   if (!onPress) return <View style={[styles.pill, styles.static]}>{content}</View>;
@@ -28,7 +28,7 @@ export function Pill({ label, icon, color = colors.primary, active, onPress }: P
 }
 
 const styles = StyleSheet.create({
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colors.card },
+  pill: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colors.card },
   static: {
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -42,5 +42,5 @@ const styles = StyleSheet.create({
     boxShadow: 'none',
     transform: [{ translateX: 2 }, { translateY: 2 }],
   },
-  label: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.text },
+  label: { flexShrink: 1, fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.text },
 });
