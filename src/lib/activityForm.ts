@@ -1,14 +1,13 @@
-import type { Activity, EventCategory, NewActivity } from '@/types';
+import type { Activity, ActivityCategory, NewActivity } from '@/types';
 
-// Text state of the activity form, shared by the journal and the value check.
+// Text state of the activity form, numbers are parsed on save.
 export type ActivityForm = {
   title: string;
-  category: EventCategory | null;
+  category: ActivityCategory | null;
   role: string;
   hours: string;
   weeks: string;
   result: string;
-  description: string; // used for AI scoring only, not stored
 };
 
 export const EMPTY_FORM: ActivityForm = {
@@ -18,7 +17,6 @@ export const EMPTY_FORM: ActivityForm = {
   hours: '',
   weeks: '',
   result: '',
-  description: '',
 };
 
 function toNumber(text: string) {
@@ -44,18 +42,6 @@ export function formToActivity(form: ActivityForm): NewActivity {
     hours_per_week: toNumber(form.hours),
     weeks: toNumber(form.weeks),
     result: form.result.trim() || null,
-  };
-}
-
-export function activityToForm(activity: Activity): ActivityForm {
-  return {
-    title: activity.title,
-    category: activity.category,
-    role: activity.role ?? '',
-    hours: activity.hours_per_week?.toString() ?? '',
-    weeks: activity.weeks?.toString() ?? '',
-    result: activity.result ?? '',
-    description: '',
   };
 }
 

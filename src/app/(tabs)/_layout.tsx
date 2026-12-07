@@ -11,7 +11,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="opportunities" />
       <Tabs.Screen name="journal" />
-      <Tabs.Screen name="mentor" />
+      <Tabs.Screen name="reveal" />
     </Tabs>
   );
 }

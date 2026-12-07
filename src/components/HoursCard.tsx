@@ -2,45 +2,47 @@ import Feather from '@expo/vector-icons/Feather';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { activityHours, formatHours } from '@/lib/activityForm';
-import { categoryIcons, categoryLabels } from '@/lib/format';
-import { categoryColors, colors, fonts, outlines, radius, spacing } from '@/theme';
-import type { Activity, EventCategory } from '@/types';
+import { activityIcons, activityLabels } from '@/lib/format';
+import { activityColors, colors, fonts, outlines, radius, spacing } from '@/theme';
+import type { Activity, ActivityCategory } from '@/types';
 
 const CHART_HEIGHT = 64;
+const MAX_BARS = 6;
 
-// Total hours and a bar per category, computed from the journal.
+// Total hours and bars for the biggest categories, computed from the journal.
 export function HoursCard({ activities }: { activities: Activity[] }) {
   const total = activities.reduce((sum, a) => sum + activityHours(a), 0);
-  const bars = (Object.keys(categoryLabels) as EventCategory[]).map((category) => ({
-    category,
-    hours: activities
-      .filter((a) => a.category === category)
-      .reduce((sum, a) => sum + activityHours(a), 0),
-  }));
-  const max = Math.max(...bars.map((b) => b.hours));
+  const bars = (Object.keys(activityLabels) as ActivityCategory[])
+    .map((category) => ({
+      category,
+      hours: activities
+        .filter((a) => (a.category ?? 'other') === category)
+        .reduce((sum, a) => sum + activityHours(a), 0),
+    }))
+    .filter((b) => b.hours > 0)
+    .sort((a, b) => b.hours - a.hours)
+    .slice(0, MAX_BARS);
 
   return (
     <View style={styles.card}>
       <Text style={styles.eyebrow}>ВСЕГО ЧАСОВ</Text>
       <Text style={styles.total}>{formatHours(total)}</Text>
-      {max > 0 ? (
+      {bars.length ? (
         <View style={styles.chart}>
           {bars.map(({ category, hours }) => (
             <View
               key={category}
               style={styles.column}
               accessible
-              accessibilityLabel={`${categoryLabels[category]}: ${formatHours(hours)}`}>
-              {hours > 0 ? <Text style={styles.hours}>{formatHours(hours)}</Text> : null}
+              accessibilityLabel={`${activityLabels[category]}: ${formatHours(hours)}`}>
+              <Text style={styles.hours}>{formatHours(hours)}</Text>
               <View
                 style={[
                   styles.bar,
-                  hours > 0
-                    ? { height: Math.max(8, (hours / max) * CHART_HEIGHT), backgroundColor: categoryColors[category] }
-                    : styles.emptyBar,
+                  { height: Math.max(8, (hours / bars[0].hours) * CHART_HEIGHT), backgroundColor: activityColors[category] },
                 ]}
               />
-              <Feather name={categoryIcons[category]} size={15} color={colors.textMuted} />
+              <Feather name={activityIcons[category]} size={15} color={colors.textMuted} />
             </View>
           ))}
         </View>
@@ -70,5 +72,4 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 3,
     borderBottomRightRadius: 3,
   },
-  emptyBar: { height: 4, borderWidth: 0, backgroundColor: colors.border },
 });

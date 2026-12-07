@@ -28,6 +28,21 @@ export const categoryColors = {
   internship: '#7B5CF0',
 } as const;
 
+export const activityColors = {
+  academics: '#FFB547',
+  technology: '#2B3FE0',
+  volunteering: '#FF6B8A',
+  leadership: '#7B5CF0',
+  debate: '#2B3FE0',
+  entrepreneurship: '#0E9F7E',
+  art: '#FF6B8A',
+  sport: '#0E9F7E',
+  media: '#7B5CF0',
+  work: '#2B3FE0',
+  family: '#FF6B8A',
+  other: '#5F6370',
+} as const;
+
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 32 } as const;
 
 export const radius = { segment: 12, button: 16, card: 19, cardLarge: 24 } as const;

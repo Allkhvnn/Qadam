@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
   Activity,
-  ActivityInput,
-  ActivityScore,
+  ChatMessage,
   EventCategory,
   NewActivity,
   QadamEvent,
+  RevealReply,
   Signup,
 } from '@/types';
 
@@ -112,31 +112,16 @@ async function invokeAI<T>(name: string, body: Record<string, unknown>) {
   return data as T;
 }
 
-export function useScoreActivity() {
+// Sends the whole dialog: the function keeps no state.
+export function useReveal() {
   return useMutation({
-    mutationFn: (input: ActivityInput) => invokeAI<ActivityScore>('score-activity', input),
-  });
-}
-
-// Generates the Common App text and stores it with the activity.
-export function useDescribeActivity() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, title, role, hours_per_week, weeks, result }: Activity) => {
-      const { text } = await invokeAI<{ text: string }>('describe-activity', {
-        title,
-        role,
-        hours_per_week,
-        weeks,
-        result,
-      });
-      const { error } = await supabase
-        .from('activities')
-        .update({ common_app_text: text })
-        .eq('id', id);
-      if (error) throw toError(error);
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['activities'] }),
+    mutationFn: (messages: ChatMessage[]) =>
+      invokeAI<RevealReply>('reveal-activity', {
+        messages: messages.map((m) => ({
+          role: m.role,
+          content: m.role === 'user' ? m.text : JSON.stringify(m.reply),
+        })),
+      }),
   });
 }
 
@@ -154,21 +139,14 @@ export function useActivities() {
   });
 }
 
-// Updates the activity when id is given, otherwise creates a new one.
 export function useSaveActivity() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, activity }: { id?: string; activity: NewActivity }) => {
-      const table = supabase.from('activities');
-      const { data, error } = await (
-        id
-          ? table.update(activity).eq('id', id)
-          : table.insert({ ...activity, user_id: await currentUserId() })
-      )
-        .select()
-        .single();
+    mutationFn: async (activity: NewActivity) => {
+      const { error } = await supabase
+        .from('activities')
+        .insert({ ...activity, user_id: await currentUserId() });
       if (error) throw toError(error);
-      return data as Activity;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['activities'] }),
   });

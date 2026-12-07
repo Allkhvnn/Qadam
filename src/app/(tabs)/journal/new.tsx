@@ -22,7 +22,7 @@ export default function NewActivityScreen() {
     const problem = formError(form);
     setInvalid(problem);
     if (problem) return;
-    save.mutate({ activity: formToActivity(form) }, { onSuccess: () => router.dismissTo('/journal') });
+    save.mutate(formToActivity(form), { onSuccess: () => router.dismissTo('/journal') });
   };
 
   return (

@@ -1,9 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { ActivityForm } from '@/lib/activityForm';
-import { categoryIcons, categoryLabels } from '@/lib/format';
-import { categoryColors, colors, fonts, spacing } from '@/theme';
-import type { EventCategory } from '@/types';
+import { activityIcons, activityLabels } from '@/lib/format';
+import { activityColors, colors, fonts, spacing } from '@/theme';
+import type { ActivityCategory } from '@/types';
 
 import { Field } from './Field';
 import { Pill } from './Pill';
@@ -11,10 +11,9 @@ import { Pill } from './Pill';
 type Props = {
   form: ActivityForm;
   onChange: (form: ActivityForm) => void;
-  withDescription?: boolean;
 };
 
-export function ActivityFields({ form, onChange, withDescription }: Props) {
+export function ActivityFields({ form, onChange }: Props) {
   const set = (key: keyof ActivityForm) => (value: string) => onChange({ ...form, [key]: value });
 
   return (
@@ -29,12 +28,12 @@ export function ActivityFields({ form, onChange, withDescription }: Props) {
       <View style={styles.category}>
         <Text style={styles.label}>Категория</Text>
         <View style={styles.pills}>
-          {(Object.keys(categoryLabels) as EventCategory[]).map((c) => (
+          {(Object.keys(activityLabels) as ActivityCategory[]).map((c) => (
             <Pill
               key={c}
-              label={categoryLabels[c]}
-              color={categoryColors[c]}
-              icon={categoryIcons[c]}
+              label={activityLabels[c]}
+              color={activityColors[c]}
+              icon={activityIcons[c]}
               active={form.category === c}
               onPress={() => onChange({ ...form, category: form.category === c ? null : c })}
             />
@@ -77,16 +76,6 @@ export function ActivityFields({ form, onChange, withDescription }: Props) {
         onChangeText={set('result')}
         maxLength={300}
       />
-      {withDescription ? (
-        <Field
-          label="Подробнее"
-          placeholder="Что делал(а), какой уровень, был ли отбор"
-          value={form.description}
-          onChangeText={set('description')}
-          maxLength={1000}
-          multiline
-        />
-      ) : null}
     </>
   );
 }

@@ -32,7 +32,7 @@ export default function OpportunitiesScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Header title="Возможности" subtitle="Только то, что ценят вузы" />
+      <Header title="Возможности" subtitle="Актуальные мероприятия для тебя" />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

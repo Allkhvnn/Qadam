@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/IconTile';
-import type { EventCategory, EventLevel, QadamEvent } from '@/types';
+import type { ActivityCategory, EventCategory, EventLevel, QadamEvent } from '@/types';
 
 const MONTHS = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
@@ -31,7 +31,7 @@ export const categoryLabels: Record<EventCategory, string> = {
 export const levelLabels: Record<EventLevel, string> = {
   school: 'Школьный',
   city: 'Городской',
-  national: 'Национальный',
+  national: 'Республиканский',
   international: 'Международный',
 };
 
@@ -55,10 +55,37 @@ export const categoryIcons: Record<EventCategory, IconName> = {
   internship: 'briefcase',
 };
 
-export const valueLabels: Record<number, string> = {
-  1: 'Низкая',
-  2: 'Невысокая',
-  3: 'Средняя',
-  4: 'Высокая',
-  5: 'Очень высокая',
+export function selectionLabel(event: QadamEvent) {
+  if (typeof event.has_selection !== 'boolean') return null;
+  return event.has_selection ? 'Есть отбор' : 'Без отбора';
+}
+
+export const activityLabels: Record<ActivityCategory, string> = {
+  academics: 'Учёба и олимпиады',
+  technology: 'Технологии',
+  volunteering: 'Волонтёрство',
+  leadership: 'Лидерство',
+  debate: 'Дебаты',
+  entrepreneurship: 'Предпринимательство',
+  art: 'Искусство',
+  sport: 'Спорт',
+  media: 'Медиа',
+  work: 'Работа',
+  family: 'Семейные обязанности',
+  other: 'Другое',
+};
+
+export const activityIcons: Record<ActivityCategory, IconName> = {
+  academics: 'award',
+  technology: 'code',
+  volunteering: 'heart',
+  leadership: 'flag',
+  debate: 'message-square',
+  entrepreneurship: 'trending-up',
+  art: 'feather',
+  sport: 'activity',
+  media: 'camera',
+  work: 'briefcase',
+  family: 'home',
+  other: 'star',
 };

@@ -3,6 +3,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { colors, fonts, minTouch, spacing } from '@/theme';
 
 type FeatherName = keyof typeof Feather.glyphMap;
@@ -11,12 +12,15 @@ const TABS: Record<string, { label: string; icon: FeatherName }> = {
   index: { label: 'Путь', icon: 'home' },
   opportunities: { label: 'Возможности', icon: 'zap' },
   journal: { label: 'Журнал', icon: 'book-open' },
-  mentor: { label: 'Ментор', icon: 'message-circle' },
+  reveal: { label: 'Раскрой', icon: 'message-circle' },
 };
 
 // Outlined floating bottom bar: active tab is a dark pill with a label, others are icons only.
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  // Otherwise the bar could sit on top of the keyboard and cover the input.
+  const keyboardOpen = useKeyboardOpen();
+  if (keyboardOpen) return null;
 
   return (
     <View style={[styles.wrap, { bottom: Math.max(insets.bottom, spacing.lg) }]}>

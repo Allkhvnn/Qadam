@@ -23,7 +23,8 @@ export type QadamEvent = {
   event_date: string | null;
   date_tbd: boolean;
   registration_url: string;
-  value: number;
+  has_selection: boolean | null;
+  value: number; // internal sorting priority, never shown
   highlights: string[];
   is_featured: boolean;
   verified_at: string;
@@ -40,41 +41,49 @@ export type Signup = {
   created_at: string;
 };
 
-export type Criterion = 'level' | 'role' | 'duration' | 'result' | 'selectivity';
-
-export type CriteriaValues = Record<Criterion, number>;
-
-export type ActivityInput = {
-  title: string;
-  role: string;
-  hours_per_week: number | null;
-  weeks: number | null;
-  result: string;
-  description: string;
-};
-
-// Response of the score-activity Edge Function.
-export type ActivityScore = CriteriaValues & {
-  reasons: Record<Criterion, string>;
-  tips: { title: string; why: string }[];
-  total: number;
-};
+// Journal categories are wider than event categories.
+export type ActivityCategory =
+  | 'academics'
+  | 'technology'
+  | 'volunteering'
+  | 'leadership'
+  | 'debate'
+  | 'entrepreneurship'
+  | 'art'
+  | 'sport'
+  | 'media'
+  | 'work'
+  | 'family'
+  | 'other';
 
 export type NewActivity = {
   title: string;
-  category: EventCategory | null;
+  category: ActivityCategory | null;
   role: string | null;
   hours_per_week: number | null;
   weeks: number | null;
   result: string | null;
-  score?: ActivityScore;
-  total?: number;
+  strengths?: string[];
+  common_app_text?: string | null;
 };
 
-export type Activity = Omit<NewActivity, 'score' | 'total'> & {
-  id: string;
-  score: ActivityScore | null;
-  total: number | null;
-  common_app_text: string | null;
-  created_at: string;
+export type Activity = Required<NewActivity> & { id: string; created_at: string };
+
+// Replies of the reveal-activity Edge Function.
+export type RevealQuestion = { type: 'question'; text: string; suggestions: string[] };
+
+export type RevealStory = {
+  type: 'story';
+  title: string;
+  category: ActivityCategory;
+  role: string;
+  hours_per_week: number | null;
+  weeks: number | null;
+  result: string | null;
+  strengths: string[];
+  common_app_text: string;
 };
+
+export type RevealReply = RevealQuestion | RevealStory;
+
+export type ChatMessage = { role: 'user'; text: string } | { role: 'assistant'; reply: RevealReply };

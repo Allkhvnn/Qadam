@@ -8,16 +8,13 @@ import { Card } from '@/components/Card';
 import { Header } from '@/components/Header';
 import { HoursCard } from '@/components/HoursCard';
 import { SectionHeading } from '@/components/SectionHeading';
+import { getProfileMap } from '@/lib/goals';
 import { useActivities } from '@/lib/queries';
 import { colors, fonts, spacing, tabBarSpace } from '@/theme';
 
 export default function JournalScreen() {
   const { data, isLoading, error, refetch, isRefetching } = useActivities();
   const activities = data ?? [];
-  const totals = activities.flatMap((a) => (a.total === null ? [] : [a.total]));
-  const average = totals.length
-    ? (totals.reduce((sum, t) => sum + t, 0) / totals.length).toFixed(1).replace('.', ',')
-    : '–';
 
   const header = (
     <View style={styles.header}>
@@ -28,16 +25,21 @@ export default function JournalScreen() {
           <Card style={styles.summary}>
             <Stat value={activities.length} label="в журнале" />
             <Stat value={activities.filter((a) => a.result).length} label="с результатом" />
-            <Stat value={average} label="средний балл" />
+            <Stat value={getProfileMap(activities).longTerm} label="от 6 месяцев" />
           </Card>
         </>
       ) : null}
-      <Button title="Добавить активность" icon="plus" onPress={() => router.push('/journal/new')} />
       <Button
-        title="Проверить ценность активности"
+        title="Раскрыть новую активность"
         variant="accent"
-        icon="target"
-        onPress={() => router.push('/value-check')}
+        icon="message-circle"
+        onPress={() => router.navigate('/reveal')}
+      />
+      <Button
+        title="Добавить вручную"
+        variant="secondary"
+        icon="plus"
+        onPress={() => router.push('/journal/new')}
       />
       <SectionHeading eyebrow="МОЙ ОПЫТ" title="Активности" />
     </View>
@@ -51,7 +53,7 @@ export default function JournalScreen() {
       <Button title="Повторить" variant="secondary" onPress={() => refetch()} />
     </Card>
   ) : (
-    <Text style={styles.emptyText}>Пока пусто. Добавь первую активность: клуб, волонтёрство или проект</Text>
+    <Text style={styles.emptyText}>Пока пусто. Начни с любого опыта: кружок, подработка или помощь дома</Text>
   );
 
   return (
@@ -77,7 +79,7 @@ export default function JournalScreen() {
   );
 }
 
-function Stat({ value, label }: { value: number | string; label: string }) {
+function Stat({ value, label }: { value: number; label: string }) {
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>

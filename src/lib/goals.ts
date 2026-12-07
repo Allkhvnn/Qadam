@@ -1,18 +1,17 @@
 import type { IconName } from '@/components/IconTile';
-import { categoryColors, colors } from '@/theme';
-import type { Activity } from '@/types';
+import { activityColors, colors } from '@/theme';
+import type { Activity, ActivityCategory } from '@/types';
 
 import { activityHours } from './activityForm';
-import { CRITERIA } from './criteria';
+import { activityLabels } from './format';
 
 const VOLUNTEER_HOURS = 25;
+const LONG_TERM_WEEKS = 26; // 6 months
 
 export type Goal = { title: string; icon: IconName; color: string; progress: number; label: string };
 
-function isLeader({ role, score }: Activity) {
-  // Trust the AI score when there is one: role text alone can be ambiguous.
-  if (score) return score.role === 2;
-  return !!role && /организатор|лидер|основател|капитан|руковод|президент/i.test(role) && !/помощ/i.test(role);
+function hasRole({ role }: Activity, pattern: RegExp) {
+  return !!role && pattern.test(role) && !/помощ/i.test(role);
 }
 
 export function getGoals(activities: Activity[]): Goal[] {
@@ -25,39 +24,47 @@ export function getGoals(activities: Activity[]): Goal[] {
     {
       title: `${VOLUNTEER_HOURS} часов волонтёрства`,
       icon: 'heart',
-      color: categoryColors.volunteering,
+      color: activityColors.volunteering,
       progress: Math.min(1, hours / VOLUNTEER_HOURS),
       label: hours >= VOLUNTEER_HOURS ? 'Готово' : `${Math.floor(hours)}/${VOLUNTEER_HOURS}`,
     },
     {
       title: 'Личный проект',
       icon: 'code',
-      color: categoryColors.research,
-      ...yesNo(activities.some((a) => a.category === 'research' || /основател/i.test(a.role ?? ''))),
+      color: activityColors.technology,
+      ...yesNo(
+        activities.some((a) => a.category === 'entrepreneurship' || hasRole(a, /основател|создател|автор/i)),
+      ),
     },
     {
-      title: 'Достижение с результатом',
+      title: 'Достижение в спорте или творчестве',
       icon: 'award',
       color: colors.success,
-      ...yesNo(activities.some((a) => !!a.result)),
+      ...yesNo(activities.some((a) => (a.category === 'sport' || a.category === 'art') && !!a.result)),
     },
-    { title: 'Роль лидера', icon: 'flag', color: colors.accent, ...yesNo(activities.some(isLeader)) },
+    {
+      title: 'Роль лидера',
+      icon: 'flag',
+      color: colors.accent,
+      ...yesNo(
+        activities.some((a) => hasRole(a, /организатор|лидер|основател|капитан|руковод|президент|старост/i)),
+      ),
+    },
   ];
 }
 
-// Average of scored activities, 0-100. Null when nothing is scored yet.
-export function getProfileStrength(activities: Activity[]) {
-  const scored = activities.flatMap((a) =>
-    a.score && a.total !== null ? [{ score: a.score, total: a.total }] : [],
-  );
-  if (!scored.length) return null;
-  const average = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+// Profile map: which directions are filled and which are empty. Facts only, no scores.
+export function getProfileMap(activities: Activity[]) {
+  const directions = (Object.keys(activityLabels) as ActivityCategory[]).map((category) => ({
+    category,
+    count: activities.filter((a) => (a.category ?? 'other') === category).length,
+  }));
+  const longTerm = activities.filter((a) => (a.weeks ?? 0) >= LONG_TERM_WEEKS).length;
   return {
-    strength: Math.round(average(scored.map((s) => s.total)) * 10),
-    criteria: CRITERIA.map(({ key, label }) => ({
-      key,
-      label,
-      percent: Math.round(average(scored.map((s) => s.score[key])) * 50),
-    })),
+    filled: directions.filter((d) => d.count > 0),
+    empty: directions.filter((d) => d.count === 0 && d.category !== 'other'),
+    longTerm,
+    // Only when durations are known, otherwise the hint could be wrong.
+    allShort: activities.length > 0 && activities.every((a) => a.weeks !== null) && longTerm === 0,
   };
 }

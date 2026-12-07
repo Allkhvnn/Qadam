@@ -8,7 +8,6 @@ import { BackButton } from '@/components/BackButton';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Pill } from '@/components/Pill';
-import { ValueBars } from '@/components/ValueBars';
 import {
   categoryIcons,
   categoryLabels,
@@ -17,7 +16,7 @@ import {
   levelLabels,
   participationLabels,
   placeLabel,
-  valueLabels,
+  selectionLabel,
 } from '@/lib/format';
 import { useCreateSignup, useEvent, useSignup } from '@/lib/queries';
 import { categoryColors, colors, fonts, spacing, tabBarSpace } from '@/theme';
@@ -62,6 +61,7 @@ export default function EventScreen() {
   const color = categoryColors[event.category];
   const facts = [
     { icon: 'award' as const, text: levelLabels[event.level] + ' уровень' },
+    { icon: 'filter' as const, text: selectionLabel(event) },
     { icon: 'map-pin' as const, text: placeLabel(event) },
     { icon: 'clock' as const, text: deadlineLabel(event) },
     {
@@ -89,22 +89,13 @@ export default function EventScreen() {
         <Text style={styles.title}>{event.title}</Text>
         <Text style={styles.muted}>{event.organizer}</Text>
 
-        <Card style={{ backgroundColor: colors.accent }}>
-          <View style={styles.row}>
-            <View>
-              <Text style={styles.featured}>ЦЕННОСТЬ ДЛЯ ВУЗОВ</Text>
-              <Text style={styles.cardTitle}>{valueLabels[event.value]}</Text>
-            </View>
-            <ValueBars value={event.value} color={colors.dark} track="#12141C20" />
+        {event.highlights.length ? (
+          <View style={styles.highlights}>
+            {event.highlights.map((h) => (
+              <Pill key={h} label={h} />
+            ))}
           </View>
-          {event.highlights.length ? (
-            <View style={styles.highlights}>
-              {event.highlights.map((h) => (
-                <Pill key={h} label={h} />
-              ))}
-            </View>
-          ) : null}
-        </Card>
+        ) : null}
 
         <Card>
           {facts.map((f) => (
