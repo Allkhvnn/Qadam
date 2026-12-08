@@ -5,10 +5,17 @@ import { withSupabase } from 'npm:@supabase/server@1';
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MODEL = Deno.env.get('GROQ_MODEL') ?? 'openai/gpt-oss-120b';
+const FALLBACK_MODEL = 'openai/gpt-oss-20b'; // used after failures; has its own rate limit
+const ATTEMPTS = 3;
 const MAX_TEXT = 150; // Common App limit
 const MIN_QUESTIONS = 2;
-const MAX_QUESTIONS = 4;
-const MAX_REFINE_QUESTIONS = 2; // after the first story
+// One topic per question, so the model does not ask about the same thing twice.
+const TOPICS = [
+  'что именно ученик делает, за что отвечает',
+  'сколько примерно часов в неделю и сколько месяцев или лет (одним вопросом)',
+  'чего удалось добиться: награда, цифра, заметный итог',
+  'что самое сложное или чему удалось научиться',
+];
 const MAX_MESSAGES = 40;
 const CATEGORIES = [
   'academics', 'technology', 'volunteering', 'leadership', 'debate', 'entrepreneurship',
@@ -42,34 +49,16 @@ class UserError extends Error {
   }
 }
 
-// One flat object for both reply types: fields of the other type stay empty.
-function schemaFor(types: ReplyType[]) {
-  const string = { type: 'string' };
-  const properties = {
-    type: { type: 'string', enum: types },
-    text: string,
-    suggestions: { type: 'array', items: string },
-    title: string,
-    category: { type: 'string', enum: CATEGORIES },
-    role: string,
-    hours_per_week: { type: ['number', 'null'] },
-    weeks: { type: ['number', 'null'] },
-    result: { type: ['string', 'null'] },
-    strengths: { type: 'array', items: { type: 'string', enum: STRENGTHS } },
-    common_app_text: string,
-  };
-  return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false };
-}
-
 const SYSTEM_PROMPT = `Ты опытный и добрый college counselor. Помогаешь школьнику 9-11 класса из Казахстана раскрыть его опыт для заявки в вуз.
 Любой опыт ценен: семья, подработка, спорт, хобби, помощь соседям. Никогда не оценивай, не ставь баллы, не сравнивай и не принижай.
 Обращайся на "ты", просто и тепло. Не используй формы, которые выдают пол ("сделал", "сама"): пиши "что ты делаешь", "чему удалось научиться".
 
-Верни только JSON. Поле type:
-"question": один короткий вопрос на русском в text (до 160 символов) и 2-4 варианта ответа в suggestions (до 30 символов каждый, от первого лица или существительным). Остальные поля пустые: "", [], null, category "other".
-"story": готовая история. text "" и suggestions [].
+Верни только один JSON-объект, без пояснений и без markdown. Он бывает двух видов:
+{"type":"question","text":"один короткий вопрос на русском, до 160 символов","suggestions":["2-4 возможных ответа","до 30 символов каждый"]}
+{"type":"story","title":"Школьный хор","category":"art","role":"Участник хора","hours_per_week":3,"weeks":52,"result":null,"strengths":["Творчество","Упорство"],"common_app_text":"Sing alto in the school choir; rehearse weekly and perform at school concerts."}
+Это только пример формата: факты из него не бери.
 
-Спрашивай о том, чего ещё не знаешь: что ученик делает самостоятельно; как часто и как долго; за что отвечает; чего удалось добиться или чему научиться, с цифрами. Один вопрос за раз, не повторяйся. Сначала важнее всего собственные действия и регулярность.
+Задавай один вопрос за раз по указанной теме, привязывай его к активности ученика. Не переспрашивай: если ответ неполный или не по теме, иди дальше.
 
 Поля истории:
 - title: короткое название активности на русском, до 60 символов
@@ -77,8 +66,8 @@ const SYSTEM_PROMPT = `Ты опытный и добрый college counselor. П
 - role: роль на русском, до 60 символов, без завышения: помощник не лидер
 - hours_per_week и weeks: только если ученик это сказал или это прямо следует из ответа (год = 52 недели). Иначе null
 - result: награда или измеримый итог на русском, до 100 символов, только со слов ученика. Иначе null
-- strengths: 2-4 качества из списка, которые видны из ответов
-- common_app_text: описание на английском, не длиннее ${MAX_TEXT} символов с пробелами, лучше 100-140. Начни с глагола действия, без "I", без кириллицы
+- strengths: 2-4 качества, которые видны из ответов, строго из списка: ${STRENGTHS.join(', ')}
+- common_app_text: описание на английском, не длиннее ${MAX_TEXT} символов с пробелами, лучше 100-140. Начни с глагола действия, без "I", без кириллицы. Если ученик продолжает заниматься, пиши в настоящем времени: "Play defense for..."
 
 Не выдумывай факты и цифры, которых не было в ответах ученика. Нет цифры - пиши без неё. Мало фактов - пиши короче.
 Не проси имена, адреса, телефоны, название школы и не включай их в историю.
@@ -102,28 +91,28 @@ function parseMessages(body: unknown): Message[] {
 
 // Decides which reply types are allowed next and what to tell the model about it.
 function nextStep(messages: Message[]): { types: ReplyType[]; instruction: string } {
-  let questions = 0;
-  let hasStory = false;
-  for (const m of messages) {
-    if (m.role !== 'assistant') continue;
-    if (/"type"\s*:\s*"story"/.test(m.content)) {
-      hasStory = true;
-      questions = 0;
-    } else questions++;
+  const replies = messages.filter((m) => m.role === 'assistant');
+  if (replies.some((m) => /"type"\s*:\s*"story"/.test(m.content))) {
+    return {
+      types: ['question', 'story'],
+      instruction:
+        'Ученик уточняет готовую историю. Обнови её и верни story. question только если уточнение непонятно или есть опасность.',
+    };
   }
-  if (!hasStory && questions < MIN_QUESTIONS) {
-    return { types: ['question'], instruction: 'Сейчас верни question.' };
-  }
-  if (questions >= (hasStory ? MAX_REFINE_QUESTIONS : MAX_QUESTIONS)) {
+  const topic = TOPICS[replies.length];
+  if (!topic) {
     // A question stays possible for the safety rule.
     return {
       types: ['question', 'story'],
-      instruction: 'Вопросов достаточно, сейчас верни story. question допустим только в случае опасности.',
+      instruction: 'Вопросов достаточно, сейчас верни story. question только в случае опасности.',
     };
+  }
+  if (replies.length < MIN_QUESTIONS) {
+    return { types: ['question'], instruction: `Сейчас верни question. Тема вопроса: ${topic}.` };
   }
   return {
     types: ['question', 'story'],
-    instruction: 'Если фактов достаточно, верни story, иначе question.',
+    instruction: `Если ученик уже рассказал об этом, верни story, иначе question. Тема вопроса: ${topic}.`,
   };
 }
 
@@ -142,9 +131,10 @@ const inRange = (value: unknown, max: number) =>
 function parseReply(content: string, types: ReplyType[]): { reply?: Question | Story; problem?: string } {
   let raw: any;
   try {
-    raw = JSON.parse(content);
+    // The model may wrap the JSON in extra text.
+    raw = JSON.parse(content.slice(content.indexOf('{'), content.lastIndexOf('}') + 1));
   } catch {
-    return { problem: 'Ответ не JSON. Верни только JSON по схеме.' };
+    return { problem: 'Ответ не JSON. Верни только один JSON-объект.' };
   }
   if (!types.includes(raw?.type)) return { problem: `type должен быть: ${types.join(' или ')}.` };
 
@@ -190,8 +180,7 @@ function unknownNumbers(story: Story, messages: Message[]) {
   return numbersIn(story.common_app_text).filter((n) => n > 12 && !known.has(n));
 }
 
-// The dialog goes to the model as one text. Groq rejects strict JSON output for this model
-// when the request contains earlier assistant messages.
+// The dialog goes to the model as one text: with separate assistant messages replies were often invalid.
 function transcript(dialog: Message[]) {
   const lines = dialog.map((m) => {
     if (m.role === 'user') return `Ученик: ${m.content}`;
@@ -210,17 +199,22 @@ async function askModel(dialog: Message[]): Promise<Question | Story> {
   if (!key) throw new UserError('ИИ не настроен: нет GROQ_API_KEY', 500);
 
   const { types, instruction } = nextStep(dialog);
+  let model = MODEL;
   let fix = ''; // what was wrong with the previous attempt
+  let numbersChecked = false;
+  let failure = '';
 
-  // One retry on failure or invalid output.
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+    if (attempt === ATTEMPTS) model = FALLBACK_MODEL;
     try {
+      // No response_format: Groq sometimes rejects this model's output in strict JSON mode.
+      // parseReply checks everything instead.
       const res = await fetch(GROQ_URL, {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(12_000),
         body: JSON.stringify({
-          model: MODEL,
+          model,
           temperature: 0.4,
           reasoning_effort: 'low',
           max_completion_tokens: 1200,
@@ -228,46 +222,46 @@ async function askModel(dialog: Message[]): Promise<Question | Story> {
             { role: 'system', content: `${SYSTEM_PROMPT}\n${instruction}` },
             { role: 'user', content: transcript(dialog) + fix },
           ],
-          response_format: {
-            type: 'json_schema',
-            json_schema: { name: 'reveal_reply', strict: true, schema: schemaFor(types) },
-          },
         }),
       });
       if (res.status === 429) {
-        // The free limit is per minute: a short wait is better than an error.
-        const wait = Number(res.headers.get('retry-after') ?? NaN);
-        if (attempt === 1 && wait <= 10) {
-          await new Promise((resolve) => setTimeout(resolve, wait * 1000 + 300));
-          continue;
+        if (model === FALLBACK_MODEL) {
+          throw new UserError('Сейчас много запросов к ИИ. Подожди минуту и нажми «Повторить»', 429);
         }
-        throw new UserError('Сейчас много запросов к ИИ. Подожди минуту и нажми «Повторить»', 429);
+        failure = 'limit';
+        model = FALLBACK_MODEL;
+        continue;
       }
       if (res.status === 401) throw new UserError('ИИ не настроен: неверный GROQ_API_KEY', 500);
       if (!res.ok) {
-        // Log only the error code: the body may contain the student's text.
+        // Only the error code: the body may contain the student's text.
         const code = (await res.json().catch(() => null))?.error?.code;
-        console.error(`attempt ${attempt}: Groq ${res.status} ${code ?? ''}`);
+        failure = `${res.status} ${code ?? ''}`.trim();
+        console.error(`attempt ${attempt}: Groq ${failure}`);
         continue;
       }
-      const content = String((await res.json()).choices?.[0]?.message?.content ?? '');
+      const choice = (await res.json()).choices?.[0];
+      const content = String(choice?.message?.content ?? '');
       let { reply, problem } = parseReply(content, types);
-      // Asked to fix once; the second answer is accepted because the number may have been written in words.
-      if (reply?.type === 'story' && attempt === 1) {
+      // Asked to fix only once: the number may have been written in words.
+      if (reply?.type === 'story' && !numbersChecked) {
+        numbersChecked = true;
         const unknown = unknownNumbers(reply, dialog);
         if (unknown.length) {
           problem = `Ученик не писал цифры: ${unknown.join(', ')}. Убери их, если он не назвал их словами.`;
         }
       }
       if (reply && !problem) return reply;
-      console.error(`attempt ${attempt}: invalid model output`);
+      failure = `ответ ${choice?.finish_reason ?? ''}`.trim();
+      console.error(`attempt ${attempt}: invalid model output, ${choice?.finish_reason}: ${problem}`);
       fix = `\n\nТвой прошлый вариант ответа: ${content.slice(0, 1500)}\nИсправь: ${problem}`;
     } catch (e) {
       if (e instanceof UserError) throw e;
-      console.error(`attempt ${attempt}:`, e instanceof Error ? e.name : 'error');
+      failure = e instanceof Error ? e.name : 'error';
+      console.error(`attempt ${attempt}: ${failure}`);
     }
   }
-  throw new UserError('ИИ не смог ответить. Нажми «Повторить»', 502);
+  throw new UserError(`ИИ не смог ответить. Нажми «Повторить» (код: ${failure})`, 502);
 }
 
 export default {
