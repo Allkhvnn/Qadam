@@ -6,8 +6,10 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/Button';
+import { useProfile } from '@/lib/queries';
 import { ensureSession } from '@/lib/supabase';
 import { colors, fonts, spacing } from '@/theme';
 
@@ -54,13 +56,42 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      />
+      <Navigator />
     </QueryClientProvider>
+  );
+}
+
+// Onboarding first, tabs only after it is finished.
+function Navigator() {
+  const { data: profile, error, refetch, isFetching } = useProfile();
+
+  if (profile === undefined) {
+    return (
+      <View style={styles.error}>
+        {error ? (
+          <>
+            <Text style={styles.errorTitle}>Не удалось загрузить профиль</Text>
+            <Text style={styles.errorText}>Проверь интернет и попробуй снова.</Text>
+            <Text style={styles.errorDetails}>{error.message}</Text>
+            <Button title="Повторить" loading={isFetching} onPress={() => refetch()} />
+          </>
+        ) : (
+          <ActivityIndicator color={colors.primary} />
+        )}
+      </View>
+    );
+  }
+
+  const ready = !!profile?.parent_consent;
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+      <Stack.Protected guard={ready}>
+        <Stack.Screen name="(tabs)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!ready}>
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+    </Stack>
   );
 }
 

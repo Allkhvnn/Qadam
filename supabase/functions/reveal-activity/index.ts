@@ -204,6 +204,12 @@ function transcript(dialog: Message[]) {
   return `Диалог до этого момента:\n${lines.join('\n')}`;
 }
 
+// Weeks from the answer to the time question ("3 года"): the model sometimes gets this wrong.
+function weeksFromAnswer(dialog: Message[]) {
+  const years = dialog[4]?.content.match(/(\d+) ?(?:год|года|лет)(?![а-яё])/i);
+  return years && Number(years[1]) <= 10 ? Number(years[1]) * 52 : null;
+}
+
 async function askModel(dialog: Message[]): Promise<Question | Story> {
   // Once danger was mentioned, the chat does not go back to questions about hobbies.
   if (dialog.some((m) => (m.role === 'user' ? DANGER_PATTERN.test(m.content) : m.content.includes(DANGER_REPLY.text)))) {
@@ -268,6 +274,10 @@ async function askModel(dialog: Message[]): Promise<Question | Story> {
       // Ready answers about time, so that hours and weeks can be filled in.
       if (reply?.type === 'question' && reply !== DANGER_REPLY && dialog.length === 3) {
         reply.suggestions = TIME_SUGGESTIONS;
+      }
+      // Only the first story: later the student may correct the time.
+      if (reply?.type === 'story' && !dialog.some((m) => m.role === 'assistant' && m.content.includes('"story"'))) {
+        reply.weeks = weeksFromAnswer(dialog) ?? reply.weeks;
       }
       if (reply && !problem) return reply;
       failure = `ответ ${choice?.finish_reason ?? ''}`.trim();

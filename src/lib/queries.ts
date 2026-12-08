@@ -5,6 +5,7 @@ import type {
   ChatMessage,
   EventCategory,
   NewActivity,
+  Profile,
   QadamEvent,
   RevealReply,
   Signup,
@@ -161,5 +162,31 @@ export function useDeleteActivity() {
       if (error) throw toError(error);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['activities'] }),
+  });
+}
+
+const PROFILE_FIELDS = 'grade, target, interests, parent_consent';
+
+// Null until the onboarding is finished.
+export function useProfile() {
+  return useQuery({
+    queryKey: ['profile'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('profiles').select(PROFILE_FIELDS).maybeSingle();
+      if (error) throw toError(error);
+      return data as Profile | null;
+    },
+  });
+}
+
+export function useSaveProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (profile: Profile) => {
+      const { error } = await supabase.from('profiles').upsert({ id: await currentUserId(), ...profile });
+      if (error) throw toError(error);
+      return profile;
+    },
+    onSuccess: (profile) => queryClient.setQueryData(['profile'], profile),
   });
 }

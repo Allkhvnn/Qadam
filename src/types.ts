@@ -87,3 +87,12 @@ export type RevealStory = {
 export type RevealReply = RevealQuestion | RevealStory;
 
 export type ChatMessage = { role: 'user'; text: string } | { role: 'assistant'; reply: RevealReply };
+
+export type Target = 'usa' | 'europe' | 'asia' | 'unknown';
+
+export type Profile = {
+  grade: number | null;
+  target: Target | null;
+  interests: ActivityCategory[];
+  parent_consent: boolean;
+};
