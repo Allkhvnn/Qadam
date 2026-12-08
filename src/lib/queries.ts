@@ -101,8 +101,9 @@ async function invokeAI<T>(name: string, body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke<T>(name, { body });
   if (error) {
     // Our functions return a readable message as { error } with a non-2xx status.
+    // No instanceof Response check: it can fail on phones, where fetch may use its own Response class.
     const details =
-      error.context instanceof Response ? await error.context.json().catch(() => null) : null;
+      typeof error.context?.json === 'function' ? await error.context.json().catch(() => null) : null;
     throw new Error(
       typeof details?.error === 'string'
         ? details.error

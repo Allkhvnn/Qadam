@@ -190,15 +190,27 @@ function unknownNumbers(story: Story, messages: Message[]) {
   return numbersIn(story.common_app_text).filter((n) => n > 12 && !known.has(n));
 }
 
+// The dialog goes to the model as one text. Groq rejects strict JSON output for this model
+// when the request contains earlier assistant messages.
+function transcript(dialog: Message[]) {
+  const lines = dialog.map((m) => {
+    if (m.role === 'user') return `Ученик: ${m.content}`;
+    try {
+      const reply = JSON.parse(m.content);
+      return reply.type === 'question' ? `Ты: ${reply.text}` : `Ты (готовая история): ${m.content}`;
+    } catch {
+      return `Ты: ${m.content}`;
+    }
+  });
+  return `Диалог до этого момента:\n${lines.join('\n')}`;
+}
+
 async function askModel(dialog: Message[]): Promise<Question | Story> {
   const key = Deno.env.get('GROQ_API_KEY');
   if (!key) throw new UserError('ИИ не настроен: нет GROQ_API_KEY', 500);
 
   const { types, instruction } = nextStep(dialog);
-  const messages: { role: string; content: string }[] = [
-    { role: 'system', content: `${SYSTEM_PROMPT}\n${instruction}` },
-    ...dialog,
-  ];
+  let fix = ''; // what was wrong with the previous attempt
 
   // One retry on failure or invalid output.
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -212,7 +224,10 @@ async function askModel(dialog: Message[]): Promise<Question | Story> {
           temperature: 0.4,
           reasoning_effort: 'low',
           max_completion_tokens: 1200,
-          messages,
+          messages: [
+            { role: 'system', content: `${SYSTEM_PROMPT}\n${instruction}` },
+            { role: 'user', content: transcript(dialog) + fix },
+          ],
           response_format: {
             type: 'json_schema',
             json_schema: { name: 'reveal_reply', strict: true, schema: schemaFor(types) },
@@ -220,6 +235,12 @@ async function askModel(dialog: Message[]): Promise<Question | Story> {
         }),
       });
       if (res.status === 429) {
+        // The free limit is per minute: a short wait is better than an error.
+        const wait = Number(res.headers.get('retry-after') ?? NaN);
+        if (attempt === 1 && wait <= 10) {
+          await new Promise((resolve) => setTimeout(resolve, wait * 1000 + 300));
+          continue;
+        }
         throw new UserError('Сейчас много запросов к ИИ. Подожди минуту и нажми «Повторить»', 429);
       }
       if (res.status === 401) throw new UserError('ИИ не настроен: неверный GROQ_API_KEY', 500);
@@ -240,7 +261,7 @@ async function askModel(dialog: Message[]): Promise<Question | Story> {
       }
       if (reply && !problem) return reply;
       console.error(`attempt ${attempt}: invalid model output`);
-      messages.push({ role: 'assistant', content: content || '{}' }, { role: 'user', content: problem ?? '' });
+      fix = `\n\nТвой прошлый вариант ответа: ${content.slice(0, 1500)}\nИсправь: ${problem}`;
     } catch (e) {
       if (e instanceof UserError) throw e;
       console.error(`attempt ${attempt}:`, e instanceof Error ? e.name : 'error');
