@@ -2,6 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
   Activity,
+  AdmissionPath,
+  AdmissionPathWithSteps,
+  NewMeetingRequest,
   ChatMessage,
   NewActivity,
   Profile,
@@ -209,5 +212,51 @@ export function useResetData() {
       if (error) throw toError(error);
     },
     onSuccess: () => queryClient.resetQueries(),
+  });
+}
+
+const PATH_FIELDS = 'id, display_name, city, university, major, admission_year, direction, advice';
+
+// RLS returns only stories with consent.
+export function usePaths() {
+  return useQuery({
+    queryKey: ['paths'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('admission_paths')
+        .select(PATH_FIELDS)
+        .order('admission_year', { ascending: false, nullsFirst: false })
+        .order('created_at', { ascending: false });
+      if (error) throw toError(error);
+      return data as AdmissionPath[];
+    },
+  });
+}
+
+export function usePath(id: string) {
+  return useQuery({
+    queryKey: ['paths', id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('admission_paths')
+        .select(`${PATH_FIELDS}, path_steps(id, grade, text, event_id, order_index, events(title))`)
+        .eq('id', id)
+        .single();
+      if (error) throw toError(error);
+      // Many-to-one embed: PostgREST returns one object (supabase-js types it as an array).
+      const path = data as unknown as AdmissionPathWithSteps;
+      path.path_steps.sort((a, b) => a.grade - b.grade || a.order_index - b.order_index);
+      return path;
+    },
+  });
+}
+
+export function useCreateMeetingRequest() {
+  return useMutation({
+    mutationFn: async (request: NewMeetingRequest) => {
+      // No select after insert: the row is written, the phone does not need it back.
+      const { error } = await supabase.from('meeting_requests').insert(request);
+      if (error) throw toError(error);
+    },
   });
 }

@@ -11,6 +11,7 @@ type FeatherName = keyof typeof Feather.glyphMap;
 const TABS: Record<string, { label: string; icon: FeatherName }> = {
   index: { label: 'Путь', icon: 'home' },
   opportunities: { label: 'Возможности', icon: 'zap' },
+  paths: { label: 'Истории', icon: 'users' },
   journal: { label: 'Журнал', icon: 'book-open' },
   reveal: { label: 'Раскрой', icon: 'message-circle' },
 };
@@ -77,29 +78,30 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: colors.card,
     borderRadius: 22,
-    padding: 7,
+    padding: 6,
     borderWidth: 2,
     borderColor: colors.dark,
     boxShadow: `5px 6px 0px ${colors.dark}`,
   },
   item: {
-    minWidth: minTouch + 8,
+    minWidth: minTouch,
     height: 54,
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
   },
   itemActive: {
+    paddingHorizontal: 10,
     backgroundColor: colors.dark,
-    gap: spacing.sm,
+    gap: 6,
     flexShrink: 1,
   },
   label: {
     color: colors.white,
     fontFamily: fonts.bodySemiBold,
-    fontSize: 13,
+    fontSize: 12,
     flexShrink: 1,
   },
 });

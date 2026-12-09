@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/IconTile';
-import type { ActivityCategory, EventCategory, EventLevel, QadamEvent } from '@/types';
+import type { ActivityCategory, AdmissionPath, EventCategory, EventLevel, QadamEvent } from '@/types';
 
 const MONTHS = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
@@ -93,3 +93,14 @@ export const activityIcons: Record<ActivityCategory, IconName> = {
   family: 'home',
   other: 'star',
 };
+
+// "Айгерим, Алматы → University of Toronto"
+export function pathRoute(path: AdmissionPath) {
+  const who = [path.display_name, path.city].filter(Boolean).join(', ');
+  return `${who} → ${path.university}`;
+}
+
+// "Computer Science · 2025"
+export function pathMeta(path: AdmissionPath) {
+  return [path.major, path.admission_year].filter(Boolean).join(' · ') || null;
+}

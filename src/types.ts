@@ -98,3 +98,33 @@ export type Profile = {
   interests: ActivityCategory[];
   parent_consent: boolean;
 };
+
+export type PathStep = {
+  id: string;
+  grade: 9 | 10 | 11;
+  text: string;
+  event_id: string | null;
+  order_index: number;
+  events: { title: string } | null; // linked event, if any
+};
+
+export type AdmissionPath = {
+  id: string;
+  display_name: string;
+  city: string | null;
+  university: string;
+  major: string | null;
+  admission_year: number | null;
+  direction: string | null;
+  advice: string | null;
+};
+
+export type AdmissionPathWithSteps = AdmissionPath & { path_steps: PathStep[] };
+
+export type NewMeetingRequest = {
+  path_id: string;
+  topic: string;
+  preferred_times: string;
+  contact: string;
+  parent_aware: true;
+};
