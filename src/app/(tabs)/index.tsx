@@ -5,6 +5,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Header } from '@/components/Header';
 import { IconTile } from '@/components/IconTile';
+import { ResetData } from '@/components/ResetData';
 import { ProfileMap } from '@/components/ProfileMap';
 import { Screen } from '@/components/Screen';
 import { SectionHeading } from '@/components/SectionHeading';
@@ -59,6 +60,8 @@ export default function PathScreen() {
       ) : (
         <ActivityIndicator color={colors.primary} />
       )}
+
+      <ResetData />
     </Screen>
   );
 }

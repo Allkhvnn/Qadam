@@ -190,3 +190,26 @@ export function useSaveProfile() {
     onSuccess: (profile) => queryClient.setQueryData(['profile'], profile),
   });
 }
+
+// "Начать заново": delete this phone's data, then start a fresh anonymous session.
+// The reveal chat is not stored on the server; it resets when the tabs unmount.
+export function useResetData() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const userId = await currentUserId();
+      for (const [table, column] of [
+        ['activities', 'user_id'],
+        ['signups', 'user_id'],
+        ['profiles', 'id'],
+      ] as const) {
+        const { error } = await supabase.from(table).delete().eq(column, userId);
+        if (error) throw toError(error);
+      }
+      await supabase.auth.signOut({ scope: 'local' });
+      const { error } = await supabase.auth.signInAnonymously();
+      if (error) throw toError(error);
+    },
+    onSuccess: () => queryClient.resetQueries(),
+  });
+}
