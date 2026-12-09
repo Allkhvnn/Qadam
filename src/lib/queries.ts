@@ -33,6 +33,19 @@ async function currentUserId() {
 }
 
 // Feed: only upcoming events (or date TBD), featured first, then by value, then by deadline.
+// CSV imports leave empty array cells as null instead of the column default.
+function normalizeEvent(e: QadamEvent): QadamEvent {
+  return {
+    ...e,
+    participation: e.participation ?? [],
+    grades: e.grades ?? [],
+    highlights: e.highlights ?? [],
+    is_online: !!e.is_online,
+    date_tbd: !!e.date_tbd,
+    is_featured: !!e.is_featured,
+  };
+}
+
 // Category and city filters are applied on the phone, so the city list stays complete.
 export function useEvents() {
   return useQuery({
@@ -46,7 +59,7 @@ export function useEvents() {
         .order('value', { ascending: false })
         .order('deadline', { ascending: true, nullsFirst: false });
       if (error) throw toError(error);
-      return data as QadamEvent[];
+      return (data as QadamEvent[]).map(normalizeEvent);
     },
   });
 }
@@ -57,7 +70,7 @@ export function useEvent(id: string) {
     queryFn: async () => {
       const { data, error } = await supabase.from('events').select('*').eq('id', id).single();
       if (error) throw toError(error);
-      return data as QadamEvent;
+      return normalizeEvent(data as QadamEvent);
     },
   });
 }
