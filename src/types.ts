@@ -4,7 +4,9 @@ export type EventCategory =
   | 'volunteering'
   | 'summer'
   | 'research'
-  | 'internship';
+  | 'internship'
+  | 'competition'
+  | 'program';
 
 export type EventLevel = 'school' | 'city' | 'national' | 'international';
 

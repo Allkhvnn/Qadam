@@ -71,16 +71,16 @@ qadam/
 
 - Фон `#F7F7FB`, карточки `#FCFCFE`, тёмный `#12141C`, основной синий `#2B3FE0`, жёлтый акцент `#FFB547`.
 - Чёрные контуры 1.5–2 px и жёсткие тени без размытия (`outlines` в `src/theme.ts`).
-- Категории мероприятий: волонтёрство `#FF6B8A`, олимпиады `#FFB547`, хакатоны `#2B3FE0`, лето `#0E9F7E`, стажировки и исследования `#7B5CF0`.
+- Категории мероприятий: волонтёрство `#FF6B8A`, олимпиады `#FFB547`, хакатоны `#2B3FE0`, лето `#0E9F7E`, стажировки и исследования `#7B5CF0`, конкурсы `#FF7A45`, программы `#12A4D9`.
 - Заголовки Manrope 700–800, текст Inter 400/600. Радиусы карточек 19–24, кнопок 16.
 - Нижнее меню — светлая «плавающая» плашка с чёрным контуром, активная вкладка тёмная с подписью.
 - Цифры из макета не копировать: показывать только реальные данные пользователя.
 - Минимальная зона нажатия 44×44. Не показывать оценок, баллов и шкал «ценности» нигде в интерфейсе.
 
-## База данных (Supabase, итог миграций `0001`–`0003`)
+## База данных (Supabase, итог миграций `0001`–`0004`)
 
 ```sql
-create type event_category as enum ('olympiad','hackathon','volunteering','summer','research','internship');
+create type event_category as enum ('olympiad','hackathon','volunteering','summer','research','internship','competition','program');
 create type event_level as enum ('school','city','national','international');
 
 create table profiles (

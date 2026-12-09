@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   Activity,
   ChatMessage,
-  EventCategory,
   NewActivity,
   Profile,
   QadamEvent,
@@ -31,19 +30,18 @@ async function currentUserId() {
 }
 
 // Feed: only upcoming events (or date TBD), featured first, then by value, then by deadline.
-export function useEvents(category: EventCategory | null) {
+// Category and city filters are applied on the phone, so the city list stays complete.
+export function useEvents() {
   return useQuery({
-    queryKey: ['events', 'feed', category],
+    queryKey: ['events', 'feed'],
     queryFn: async () => {
-      let query = supabase
+      const { data, error } = await supabase
         .from('events')
         .select('*')
         .or(`deadline.gte.${todayISO()},date_tbd.is.true`)
         .order('is_featured', { ascending: false })
         .order('value', { ascending: false })
         .order('deadline', { ascending: true, nullsFirst: false });
-      if (category) query = query.eq('category', category);
-      const { data, error } = await query;
       if (error) throw toError(error);
       return data as QadamEvent[];
     },

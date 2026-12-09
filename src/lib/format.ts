@@ -14,8 +14,8 @@ export function formatDate(iso: string | null) {
 }
 
 export function deadlineLabel(event: QadamEvent) {
+  if (event.date_tbd) return 'Даты уточняются';
   if (event.deadline) return `Дедлайн ${formatDate(event.deadline)}`;
-  if (event.date_tbd) return 'Дата уточняется';
   return null;
 }
 
@@ -26,6 +26,8 @@ export const categoryLabels: Record<EventCategory, string> = {
   summer: 'Летняя программа',
   research: 'Исследования',
   internship: 'Стажировка',
+  competition: 'Конкурс',
+  program: 'Программа',
 };
 
 export const levelLabels: Record<EventLevel, string> = {
@@ -53,6 +55,8 @@ export const categoryIcons: Record<EventCategory, IconName> = {
   summer: 'sun',
   research: 'search',
   internship: 'briefcase',
+  competition: 'target',
+  program: 'book-open',
 };
 
 export function selectionLabel(event: QadamEvent) {

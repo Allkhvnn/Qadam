@@ -66,7 +66,7 @@ export default function EventScreen() {
     { icon: 'clock' as const, text: deadlineLabel(event) },
     {
       icon: 'calendar' as const,
-      text: event.event_date ? `Проходит ${formatDate(event.event_date)}` : null,
+      text: event.event_date && !event.date_tbd ? `Проходит ${formatDate(event.event_date)}` : null,
     },
     {
       icon: 'users' as const,

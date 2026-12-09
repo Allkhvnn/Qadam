@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,11 +21,22 @@ const FILTERS: { label: string; value: EventCategory | null }[] = [
   { label: 'Лето', value: 'summer' },
   { label: 'Исследования', value: 'research' },
   { label: 'Стажировки', value: 'internship' },
+  { label: 'Конкурсы', value: 'competition' },
+  { label: 'Программы', value: 'program' },
 ];
 
 export default function OpportunitiesScreen() {
   const [category, setCategory] = useState<EventCategory | null>(null);
-  const { data, isLoading, error, refetch, isRefetching } = useEvents(category);
+  const [city, setCity] = useState<string | null>(null);
+  const { data: all, isLoading, error, refetch, isRefetching } = useEvents();
+  const cities = useMemo(
+    () => [...new Set((all ?? []).map((e) => e.city?.trim()).filter((c): c is string => !!c))].sort(),
+    [all],
+  );
+  // Events without a city (whole country or online) are shown for every city.
+  const data = all?.filter(
+    (e) => (!category || e.category === category) && (!city || !e.city?.trim() || e.city.trim() === city),
+  );
   // Featured events are sorted first, so the top one becomes the cover card.
   const featured = data?.[0]?.is_featured ? data[0] : null;
   const rest = featured ? data!.slice(1) : (data ?? []);
@@ -49,6 +60,23 @@ export default function OpportunitiesScreen() {
           />
         ))}
       </ScrollView>
+      {cities.length ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filters}
+          style={styles.filtersWrap}>
+          {[null, ...cities].map((c) => (
+            <Pill
+              key={c ?? 'all'}
+              label={c ?? 'Все города'}
+              icon="map-pin"
+              active={city === c}
+              onPress={() => setCity(c)}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
       {featured ? <FeaturedEventCard event={featured} /> : null}
       {rest.length ? (
         <View style={styles.heading}>
@@ -66,7 +94,7 @@ export default function OpportunitiesScreen() {
       <Button title="Повторить" variant="secondary" onPress={() => refetch()} />
     </Card>
   ) : featured ? null : (
-    <Text style={styles.emptyText}>В этой категории пока нет открытых мероприятий</Text>
+    <Text style={styles.emptyText}>По этим фильтрам пока нет открытых мероприятий</Text>
   );
 
   return (

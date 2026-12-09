@@ -26,6 +26,8 @@ export const categoryColors = {
   summer: '#0E9F7E',
   research: '#7B5CF0',
   internship: '#7B5CF0',
+  competition: '#FF7A45',
+  program: '#12A4D9',
 } as const;
 
 export const activityColors = {
