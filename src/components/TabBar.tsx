@@ -11,7 +11,7 @@ type FeatherName = keyof typeof Feather.glyphMap;
 const TABS: Record<string, { label: string; icon: FeatherName }> = {
   index: { label: 'Путь', icon: 'home' },
   opportunities: { label: 'Возможности', icon: 'zap' },
-  paths: { label: 'Истории', icon: 'users' },
+  paths: { label: 'Менторы', icon: 'users' },
   journal: { label: 'Журнал', icon: 'book-open' },
   reveal: { label: 'Раскрой', icon: 'message-circle' },
 };

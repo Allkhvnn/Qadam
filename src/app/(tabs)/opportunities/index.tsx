@@ -9,7 +9,7 @@ import { Header } from '@/components/Header';
 import { Pill } from '@/components/Pill';
 import { SectionHeading } from '@/components/SectionHeading';
 import { categoryIcons } from '@/lib/format';
-import { useEvents } from '@/lib/queries';
+import { useEvents, useProfile } from '@/lib/queries';
 import { categoryColors, colors, fonts, spacing, tabBarSpace } from '@/theme';
 import type { EventCategory } from '@/types';
 
@@ -27,19 +27,28 @@ const FILTERS: { label: string; value: EventCategory | null }[] = [
 
 export default function OpportunitiesScreen() {
   const [category, setCategory] = useState<EventCategory | null>(null);
-  const [city, setCity] = useState<string | null>(null);
   const { data: all, isLoading, error, refetch, isRefetching } = useEvents();
+  const { data: profile } = useProfile();
   const cities = useMemo(
     () => [...new Set((all ?? []).map((e) => e.city?.trim()).filter((c): c is string => !!c))].sort(),
     [all],
+  );
+  // Until the student picks a city, the one from the survey is used (if the feed has it).
+  const [pickedCity, setCity] = useState<string | null | undefined>(undefined);
+  const surveyCity = cities.find((c) => c.toLowerCase() === profile?.city?.trim().toLowerCase()) ?? null;
+  const city = pickedCity === undefined ? surveyCity : pickedCity;
+  const planIds = new Set(
+    (profile?.plan?.periods ?? []).flatMap((p) => p.steps.map((s) => s.event_id)).filter(Boolean),
   );
   // Events without a city (whole country or online) are shown for every city.
   const data = all?.filter(
     (e) => (!category || e.category === category) && (!city || !e.city?.trim() || e.city.trim() === city),
   );
-  // Featured events are sorted first, so the top one becomes the cover card.
-  const featured = data?.[0]?.is_featured ? data[0] : null;
-  const rest = featured ? data!.slice(1) : (data ?? []);
+  // Events from the plan come first; then the featured one becomes the cover card.
+  const forYou = (data ?? []).filter((e) => planIds.has(e.id));
+  const others = (data ?? []).filter((e) => !planIds.has(e.id));
+  const featured = others[0]?.is_featured ? others[0] : null;
+  const rest = featured ? others.slice(1) : others;
 
   const header = (
     <View style={styles.header}>
@@ -77,6 +86,14 @@ export default function OpportunitiesScreen() {
           ))}
         </ScrollView>
       ) : null}
+      {forYou.length ? (
+        <View style={styles.forYou}>
+          <SectionHeading eyebrow="ИЗ ТВОЕГО ПЛАНА" title="Для тебя" />
+          {forYou.map((e) => (
+            <EventCard key={e.id} event={e} />
+          ))}
+        </View>
+      ) : null}
       {featured ? <FeaturedEventCard event={featured} /> : null}
       {rest.length ? (
         <View style={styles.heading}>
@@ -93,7 +110,7 @@ export default function OpportunitiesScreen() {
       <Text style={styles.emptyText}>Не удалось загрузить: {error.message}</Text>
       <Button title="Повторить" variant="secondary" onPress={() => refetch()} />
     </Card>
-  ) : featured ? null : (
+  ) : featured || forYou.length ? null : (
     <Text style={styles.emptyText}>По этим фильтрам пока нет открытых мероприятий</Text>
   );
 
@@ -128,5 +145,6 @@ const styles = StyleSheet.create({
   filtersWrap: { marginHorizontal: -spacing.xl },
   filters: { gap: 10, paddingHorizontal: spacing.xl, paddingVertical: 4 },
   heading: { marginTop: spacing.lg },
+  forYou: { gap: 14, marginBottom: spacing.sm },
   emptyText: { fontFamily: fonts.body, fontSize: 15, color: colors.textMuted, textAlign: 'center' },
 });

@@ -5,6 +5,8 @@ import type {
   AdmissionPath,
   AdmissionPathWithSteps,
   NewMeetingRequest,
+  Plan,
+  Survey,
   ChatMessage,
   NewActivity,
   Profile,
@@ -141,6 +143,19 @@ export function useReveal() {
   });
 }
 
+// The events go along so the plan can only point to events that exist in our feed.
+export function useBuildPlan() {
+  return useMutation({
+    mutationFn: ({ survey, events }: { survey: Survey; events: QadamEvent[] }) =>
+      invokeAI<Plan>('build-plan', {
+        survey,
+        events: events.map(({ id, title, category, level, city, is_online, deadline, date_tbd, grades }) => ({
+          id, title, category, level, city, is_online, deadline, date_tbd, grades,
+        })),
+      }),
+  });
+}
+
 export function useActivities() {
   return useQuery({
     queryKey: ['activities'],
@@ -179,7 +194,7 @@ export function useDeleteActivity() {
   });
 }
 
-const PROFILE_FIELDS = 'grade, target, interests, parent_consent';
+const PROFILE_FIELDS = 'grade, target, interests, parent_consent, city, survey, plan';
 
 // Null until the onboarding is finished.
 export function useProfile() {

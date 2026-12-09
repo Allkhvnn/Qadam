@@ -10,15 +10,20 @@ import { ProfileMap } from '@/components/ProfileMap';
 import { Screen } from '@/components/Screen';
 import { SectionHeading } from '@/components/SectionHeading';
 import { getGoals } from '@/lib/goals';
-import { useActivities } from '@/lib/queries';
+import { PlanCard } from '@/components/PlanCard';
+import { useActivities, useEvents, useProfile } from '@/lib/queries';
 import { colors, fonts, spacing } from '@/theme';
 
 export default function PathScreen() {
   const { data: activities, error, refetch } = useActivities();
+  const { data: profile } = useProfile();
+  const { data: events } = useEvents();
+  const plan = profile?.plan;
 
   return (
     <Screen>
       <Header title="Привет!" subtitle="Твой путь к поступлению" />
+      {plan ? <PlanCard plan={plan} events={events} /> : null}
 
       {activities ? (
         <>
@@ -31,7 +36,7 @@ export default function PathScreen() {
           />
 
           <View style={styles.section}>
-            <SectionHeading eyebrow="ТВОЙ ПЛАН" title="Цели до 11 класса" />
+            <SectionHeading eyebrow={plan ? 'ПО ЖУРНАЛУ' : 'ТВОЙ ПЛАН'} title="Цели до 11 класса" />
             {getGoals(activities).map((goal) => (
               <Card key={goal.title} style={styles.goal}>
                 <IconTile name={goal.icon} color={goal.color} />

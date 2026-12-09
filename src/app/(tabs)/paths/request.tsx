@@ -31,7 +31,7 @@ export default function MeetingRequestScreen() {
           <Text style={styles.sentTitle}>Запрос отправлен</Text>
           <Text style={styles.muted}>Мы свяжемся с тобой по указанному контакту.</Text>
         </Card>
-        <Button title="К историям" variant="secondary" onPress={() => router.dismissTo('/paths')} />
+        <Button title="К менторам" variant="secondary" onPress={() => router.dismissTo('/paths')} />
       </Screen>
     );
   }

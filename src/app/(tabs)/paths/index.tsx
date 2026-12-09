@@ -23,9 +23,9 @@ export default function PathsScreen() {
 
   return (
     <Screen>
-      <Header title="Истории" subtitle="Как поступили ребята из Казахстана" />
+      <Header title="Менторы" subtitle="Студенты топ-вузов: их путь и встреча с ними" />
 
-      {directions.length ? (
+      {directions.length > 1 ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -66,6 +66,9 @@ export default function PathsScreen() {
         <ActivityIndicator color={colors.primary} />
       )}
 
+      {paths?.length && paths.length < 4 ? (
+        <Text style={styles.soon}>Мы только начали — скоро здесь будут студенты из других вузов</Text>
+      ) : null}
       <Text style={styles.note}>Каждый путь индивидуален — это ориентир, а не гарантия</Text>
     </Screen>
   );
@@ -79,5 +82,6 @@ const styles = StyleSheet.create({
   bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   direction: { flex: 1, fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.primary },
   empty: { fontFamily: fonts.body, fontSize: 15, color: colors.textMuted, textAlign: 'center' },
+  soon: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.textMuted, textAlign: 'center' },
   note: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, textAlign: 'center' },
 });

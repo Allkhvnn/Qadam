@@ -97,6 +97,31 @@ export type Profile = {
   target: Target | null;
   interests: ActivityCategory[];
   parent_consent: boolean;
+  city: string | null;
+  survey: Survey | null;
+  plan: Plan | null;
+};
+
+// Onboarding answers as shown to the student (own answers included), sent to build-plan.
+export type Survey = {
+  grade: 9 | 10 | 11;
+  city: string | null;
+  target: string;
+  major: string;
+  interests: string[];
+  experience: string[];
+  english: string;
+  hours: string;
+  goal: string;
+};
+
+export type PlanStep = { text: string; event_id: string | null };
+
+export type Plan = {
+  summary: string;
+  periods: { title: string; steps: PlanStep[] }[];
+  source: 'ai' | 'template';
+  created_at: string;
 };
 
 export type PathStep = {
