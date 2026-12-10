@@ -113,6 +113,7 @@ export type Survey = {
   english: string;
   hours: string;
   goal: string;
+  change?: string[]; // what the student wants to change around them (added later)
 };
 
 export type PlanStep = { text: string; event_id: string | null };
@@ -153,3 +154,45 @@ export type NewMeetingRequest = {
   contact: string;
   parent_aware: true;
 };
+
+export type ProjectIdea = {
+  title: string;
+  problem: string;
+  actions: string;
+  result: string;
+  weeks: number;
+  why_valued: string;
+  difficulty: 'лёгкий' | 'средний' | 'сложный';
+  done_criteria?: string[];
+  note?: string;
+};
+
+export type WeekStatus = 'todo' | 'submitted' | 'accepted' | 'needs_work';
+
+export type WeekFeedback = { status: 'accepted' | 'needs_work'; good: string; improve: string; next: string };
+
+export type ProjectWeek = {
+  id: string;
+  week: number;
+  task: string;
+  deliverable: string;
+  tip: string | null;
+  status: WeekStatus;
+  report_text: string | null;
+  report_url: string | null;
+  feedback: WeekFeedback | null;
+  submitted_at: string | null;
+};
+
+export type PersonalProject = {
+  id: string;
+  status: 'drafting' | 'active' | 'done' | 'paused';
+  idea: ProjectIdea;
+  plan: { event_ids: string[] } | null;
+  created_at: string;
+  completed_at: string | null;
+  project_weeks: ProjectWeek[];
+};
+
+// Any project-ai answer can be this when the student wrote about danger.
+export type DangerReply = { type: 'danger'; text: string };

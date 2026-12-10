@@ -2,6 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
   Activity,
+  DangerReply,
+  PersonalProject,
+  ProjectIdea,
+  ProjectWeek,
+  WeekFeedback,
   AdmissionPath,
   AdmissionPathWithSteps,
   NewMeetingRequest,
@@ -228,6 +233,7 @@ export function useResetData() {
     mutationFn: async () => {
       const userId = await currentUserId();
       for (const [table, column] of [
+        ['personal_projects', 'user_id'], // weeks go with it (on delete cascade)
         ['activities', 'user_id'],
         ['signups', 'user_id'],
         ['profiles', 'id'],
@@ -286,5 +292,98 @@ export function useCreateMeetingRequest() {
       const { error } = await supabase.from('meeting_requests').insert(request);
       if (error) throw toError(error);
     },
+  });
+}
+
+// ---------- Личный проект ----------
+
+export const isDanger = (x: unknown): x is DangerReply => (x as DangerReply | null)?.type === 'danger';
+
+export function useProjectAI<T>() {
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) => invokeAI<T | DangerReply>('project-ai', body),
+  });
+}
+
+const PROJECT_FIELDS = 'id, status, idea, plan, created_at, completed_at, project_weeks(*)';
+
+// The latest project (one at a time). Null when there is none yet.
+export function useProject() {
+  return useQuery({
+    queryKey: ['project'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('personal_projects')
+        .select(PROJECT_FIELDS)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw toError(error);
+      const project = data as PersonalProject | null;
+      project?.project_weeks.sort((a, b) => a.week - b.week);
+      return project;
+    },
+  });
+}
+
+type NewProject = {
+  idea: ProjectIdea;
+  interview: Record<string, unknown>;
+  event_ids: string[];
+  weeks: { week: number; task: string; deliverable: string; tip: string; status?: ProjectWeek['status'];
+    report_text?: string; feedback?: WeekFeedback; submitted_at?: string }[];
+};
+
+export function useCreateProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ idea, interview, event_ids, weeks }: NewProject) => {
+      const { data, error } = await supabase
+        .from('personal_projects')
+        .insert({ status: 'active', idea, interview, plan: { event_ids } })
+        .select('id')
+        .single();
+      if (error) throw toError(error);
+      const rows = weeks.map((w) => ({ ...w, project_id: data.id }));
+      const { error: weeksError } = await supabase.from('project_weeks').insert(rows);
+      if (weeksError) {
+        await supabase.from('personal_projects').delete().eq('id', data.id);
+        throw toError(weeksError);
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['project'] }),
+  });
+}
+
+export function useUpdateWeek() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...fields }: Partial<ProjectWeek> & { id: string }) => {
+      const { error } = await supabase.from('project_weeks').update(fields).eq('id', id);
+      if (error) throw toError(error);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['project'] }),
+  });
+}
+
+export function useUpdateProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...fields }: { id: string; status?: PersonalProject['status']; completed_at?: string | null }) => {
+      const { error } = await supabase.from('personal_projects').update(fields).eq('id', id);
+      if (error) throw toError(error);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['project'] }),
+  });
+}
+
+export function useDeleteProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('personal_projects').delete().eq('id', id);
+      if (error) throw toError(error);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['project'] }),
   });
 }

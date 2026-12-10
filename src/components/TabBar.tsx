@@ -11,9 +11,9 @@ type FeatherName = keyof typeof Feather.glyphMap;
 const TABS: Record<string, { label: string; icon: FeatherName }> = {
   index: { label: 'Путь', icon: 'home' },
   opportunities: { label: 'Возможности', icon: 'zap' },
-  paths: { label: 'Менторы', icon: 'users' },
-  journal: { label: 'Журнал', icon: 'book-open' },
+  project: { label: 'Проект', icon: 'flag' },
   reveal: { label: 'Раскрой', icon: 'message-circle' },
+  paths: { label: 'Менторы', icon: 'users' },
 };
 
 // Outlined floating bottom bar: active tab is a dark pill with a label, others are icons only.

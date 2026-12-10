@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View , Pressable } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -11,6 +11,9 @@ import { Screen } from '@/components/Screen';
 import { SectionHeading } from '@/components/SectionHeading';
 import { getGoals } from '@/lib/goals';
 import { PlanCard } from '@/components/PlanCard';
+import { ProjectEntry } from '@/components/ProjectEntry';
+import Feather from '@expo/vector-icons/Feather';
+
 import { useActivities, useEvents, useProfile } from '@/lib/queries';
 import { colors, fonts, spacing } from '@/theme';
 
@@ -23,11 +26,17 @@ export default function PathScreen() {
   return (
     <Screen>
       <Header title="Привет!" subtitle="Твой путь к поступлению" />
+      <ProjectEntry />
       {plan ? <PlanCard plan={plan} events={events} /> : null}
 
       {activities ? (
         <>
           <ProfileMap activities={activities} />
+          <Pressable accessibilityRole="button" style={styles.journal} onPress={() => router.navigate('/journal')}>
+            <Feather name="book-open" size={18} color={colors.text} />
+            <Text style={styles.journalText}>Мой журнал активностей ({activities.length})</Text>
+            <Feather name="arrow-right" size={18} color={colors.text} />
+          </Pressable>
           <Button
             title="Раскрыть активность"
             variant="accent"
@@ -72,6 +81,8 @@ export default function PathScreen() {
 }
 
 const styles = StyleSheet.create({
+  journal: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  journalText: { flex: 1, fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.text },
   section: { gap: spacing.md, marginTop: spacing.md },
   goal: { flexDirection: 'row', alignItems: 'center', padding: 14 },
   goalMain: { flex: 1, gap: 9 },

@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -56,6 +56,25 @@ export default function RevealScreen() {
     setRefining(false);
     ask(dialog);
   };
+
+  // "Оформить для заявки" from a finished project: start a new dialog with its summary.
+  const { start } = useLocalSearchParams<{ start?: string }>();
+  useEffect(() => {
+    if (!start) return;
+    // Next tick: the params arrive with navigation, the chat is reset as if "Начать заново" was pressed.
+    const timer = setTimeout(() => {
+      const dialog: ChatMessage[] = [{ role: 'user', text: start }];
+      setMessages(dialog);
+      setDraft('');
+      setRefining(false);
+      reveal.reset();
+      save.reset();
+      ask(dialog);
+      router.setParams({ start: undefined });
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start]);
 
   const startOver = () => {
     setMessages([]);

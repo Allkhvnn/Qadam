@@ -12,7 +12,7 @@ import { useBuildPlan, useEvents, useSaveProfile } from '@/lib/queries';
 import { colors, fonts, minTouch, outlines, spacing } from '@/theme';
 import type { ActivityCategory, Plan, Survey, Target } from '@/types';
 
-type Key = 'grade' | 'city' | 'target' | 'major' | 'interests' | 'experience' | 'english' | 'hours' | 'goal';
+type Key = 'grade' | 'city' | 'target' | 'major' | 'interests' | 'experience' | 'english' | 'hours' | 'change' | 'goal';
 type Question = { key: Key; title: string; hint?: string; options: string[]; multi?: boolean; own?: boolean };
 
 const INTERESTS: ActivityCategory[] = [
@@ -57,6 +57,14 @@ const QUESTIONS: Question[] = [
     title: 'Сколько часов в неделю готов(а) тратить?',
     hint: 'Кроме уроков',
     options: ['2–3 часа', 'Около 5 часов', '10 часов и больше'],
+  },
+  {
+    key: 'change',
+    title: 'Что бы ты хотел(а) изменить вокруг себя?',
+    hint: 'Можно несколько. Из этого вырастет твой проект',
+    options: ['Экология и мусор', 'Доступность для людей с инвалидностью', 'Школа и учёба', 'Животные', 'Здоровье и спорт', 'Помощь пожилым', 'Технологии в городе или селе', 'Пока не знаю'],
+    multi: true,
+    own: true,
   },
   {
     key: 'goal',
@@ -112,6 +120,7 @@ export default function OnboardingScreen() {
       english: one('english'),
       hours: one('hours'),
       goal: one('goal'),
+      change: picked('change'),
     };
   };
 
@@ -172,7 +181,7 @@ export default function OnboardingScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {question ? (
           <>
-            {step === 0 ? <Text style={styles.hint}>9 коротких вопросов — и у тебя будет план до поступления</Text> : null}
+            {step === 0 ? <Text style={styles.hint}>10 коротких вопросов — и у тебя будет план до поступления</Text> : null}
             <Text style={styles.title} accessibilityRole="header">
               {question.title}
             </Text>
